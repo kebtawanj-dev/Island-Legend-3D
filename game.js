@@ -322,25 +322,34 @@ window.addEventListener('DOMContentLoaded', () => {
   const dirLight = new THREE.DirectionalLight(0xffffff, 0.9); dirLight.position.set(22, 34, 18); scene.add(dirLight);
   const ISLAND_R = 26;
   const island = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R * 0.72, 4.5, 36), new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.9 }));
-  island.position.y = -2.25; scene.add(island);
+  island.position.set(0, -2.25, 0); scene.add(island);
   const kiteRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
-  kiteRing.rotation.x = -Math.PI / 2; kiteRing.position.y = 0.08; scene.add(kiteRing);
+  kiteRing.rotation.x = -Math.PI / 2; kiteRing.position.set(0, 0.08, 0); scene.add(kiteRing);
 
   const hero = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.6 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.82, 12), bodyMat); torso.position.y = 0.92; hero.add(torso);
-  const headGroup = new THREE.Group(); headGroup.position.y = 1.72;
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.82, 12), bodyMat); torso.position.set(0, 0.92, 0); hero.add(torso);
+  const headGroup = new THREE.Group(); headGroup.position.set(0, 1.72, 0);
   headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 14), skinMat));
-  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.71, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); hairCap.position.y = 0.05; headGroup.add(hairCap);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.71, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); hairCap.position.set(0, 0.05, 0); headGroup.add(hairCap);
   hero.add(headGroup);
-  const armL = new THREE.Group(), armR = new THREE.Group(), legL = new THREE.Group(), legR = new THREE.Group();
-  armL.position.set(-0.46, 1.24, 0); armR.position.set(0.46, 1.24, 0); legL.position.set(-0.18, 0.52, 0); legR.position.set(0.18, 0.52, 0);
-  armR.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.54, 8), skinMat), { position: new THREE.Vector3(0, -0.22, 0) }));
-  armL.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.54, 8), skinMat), { position: new THREE.Vector3(0, -0.22, 0) }));
-  legL.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.52, 8), hairMat), { position: new THREE.Vector3(0, -0.24, 0) }));
-  legR.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.52, 8), hairMat), { position: new THREE.Vector3(0, -0.24, 0) }));
+
+  const makeLimb = (geo, mat, x, y, z, pivotY) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, pivotY, 0);
+    pivot.add(mesh);
+    return pivot;
+  };
+  const armGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.54, 8);
+  const legGeo = new THREE.CylinderGeometry(0.12, 0.1, 0.52, 8);
+  const armL = makeLimb(armGeo, skinMat, -0.46, 1.24, 0, -0.22);
+  const armR = makeLimb(armGeo, skinMat,  0.46, 1.24, 0, -0.22);
+  const legL = makeLimb(legGeo, hairMat, -0.18, 0.52, 0, -0.24);
+  const legR = makeLimb(legGeo, hairMat,  0.18, 0.52, 0, -0.24);
   const weaponGroup = new THREE.Group(); weaponGroup.position.set(0.08, -0.34, 0.28); armR.add(weaponGroup);
   hero.add(armL, armR, legL, legR); scene.add(hero);
 
@@ -365,9 +374,15 @@ window.addEventListener('DOMContentLoaded', () => {
       g.add(e, gl);
     });
     const mMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 });
-    if (style === 'domino') [-0.22, 0.22].forEach((x) => g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.16, 0.14), mMat), { position: new THREE.Vector3(x, 0.02, 0.58) })));
-    else if (style === 'kitsune_brow') g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.22, 0.24), mMat), { position: new THREE.Vector3(0, 0.26, 0.48) }));
-    else g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.16), mMat), { position: new THREE.Vector3(0, -0.26, 0.56) }));
+    const addPart = (geo, x, y, z) => { const part = new THREE.Mesh(geo, mMat); part.position.set(x, y, z); g.add(part); };
+    if (style === 'domino') {
+      const dGeo = new THREE.BoxGeometry(0.25, 0.16, 0.14);
+      [-0.22, 0.22].forEach((x) => addPart(dGeo, x, 0.02, 0.58));
+    } else if (style === 'kitsune_brow') {
+      addPart(new THREE.BoxGeometry(0.78, 0.22, 0.24), 0, 0.26, 0.48);
+    } else {
+      addPart(new THREE.BoxGeometry(0.48, 0.16, 0.16), 0, -0.26, 0.56);
+    }
     headGroup.add(g);
   }
 
@@ -381,12 +396,12 @@ window.addEventListener('DOMContentLoaded', () => {
       isCards ? new THREE.BoxGeometry(0.92, 0.72, 0.24) : new THREE.CylinderGeometry(0.24, 0.34, 1.85, 12, 1, true),
       new THREE.MeshBasicMaterial({ color: pal.glow, transparent: true, opacity: Math.min(0.62, 0.16 + (plus - 3) * 0.038), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
     );
-    shell.name = 'forge_shell'; shell.position.y = centerY; aura.add(shell);
+    shell.name = 'forge_shell'; shell.position.set(0, centerY, 0); aura.add(shell);
     if (plus >= 7) {
       const rings = plus >= 12 ? 2 : 1;
       for (let r = 0; r < rings; r++) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(isCards ? 0.56 + r * 0.14 : 0.44 + r * 0.14, 0.035, 8, 24), new THREE.MeshBasicMaterial({ color: r === 0 ? pal.main : pal.glow, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false }));
-        ring.name = r === 0 ? 'forge_ring_a' : 'forge_ring_b'; ring.position.y = centerY; ring.rotation.x = r === 0 ? Math.PI * 0.35 : -Math.PI * 0.35; aura.add(ring);
+        ring.name = r === 0 ? 'forge_ring_a' : 'forge_ring_b'; ring.position.set(0, centerY, 0); ring.rotation.x = r === 0 ? Math.PI * 0.35 : -Math.PI * 0.35; aura.add(ring);
       }
     }
     if (plus >= 10) {
@@ -406,7 +421,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const pal = ELEMENT_PALETTE[wf.element] || ELEMENT_PALETTE.none;
     const mat = new THREE.MeshStandardMaterial({ color: pal.main, emissive: pal.main, emissiveIntensity: Math.min(1.6, 0.28 + (wf.plus || 0) * 0.08), metalness: 0.25, roughness: 0.3 });
     if (clsId === 'cards') [-0.36, 0, 0.36].forEach((r, i) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, 0.04), mat); c.position.set((i - 1) * 0.2, 0.22, 0); c.rotation.z = -r; weaponGroup.add(c); });
-    else { const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.6, 0.12), mat); b.position.y = 0.6; weaponGroup.add(b); }
+    else { const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.6, 0.12), mat); b.position.set(0, 0.6, 0); weaponGroup.add(b); }
     applyWeaponForgeVisual(wf, clsId);
   }
 
@@ -419,7 +434,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.35, 32), new THREE.MeshBasicMaterial({ color: gate.color, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;
       const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.75, 4.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: gate.color, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      beacon.position.y = 2.1;
+      beacon.position.set(0, 2.1, 0);
       group.add(ring, beacon); scene.add(group); gateMeshes.push({ group, gate });
     });
   }
