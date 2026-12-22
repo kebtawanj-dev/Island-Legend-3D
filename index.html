@@ -10,6 +10,8 @@
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
+  <div id="monster-hp-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden"></div>
+  <div id="floating-dmg-layer" class="fixed inset-0 z-20 pointer-events-none overflow-hidden"></div>
 
   <div id="fatal-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[95] px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold shadow-lg"></div>
 
@@ -29,6 +31,7 @@
         </select>
       </div>
       <div id="class-picker" class="grid grid-cols-5 gap-1.5 text-[11px]"></div>
+      <div id="class-hint-bar" class="rounded-xl bg-slate-950/75 border border-slate-700/80 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 transition-all"></div>
       <button id="btn-start" type="button" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow">เข้าสู่ Open World 3D</button>
     </div>
   </div>
