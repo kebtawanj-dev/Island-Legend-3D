@@ -762,6 +762,32 @@ window.addEventListener('DOMContentLoaded', () => {
   const rJoy = (e) => { if (!e || e.pointerId === joy.id) { joy.id = null; joy.dx = 0; joy.dz = 0; jt.style.transform = ''; } };
   jz.addEventListener('pointerup', rJoy); jz.addEventListener('pointercancel', rJoy);
 
+  // Keyboard Controls for PC (WASD / Arrow / Space / 1-5 / Hotkeys)
+  const keys = new Set();
+  const isTypingField = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  window.addEventListener('keydown', (e) => {
+    if (isTypingField(e.target)) return;
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) e.preventDefault();
+    keys.add(code);
+    if (code === 'Escape' && !mb.classList.contains('hidden')) { document.getElementById('btn-close-modal')?.click(); return; }
+    if (!started || paused) return;
+    if (code === 'Space' || code === 'KeyJ') performBasicAttack();
+    else if (code === 'KeyH') document.getElementById('btn-use-hp')?.click();
+    else if (code === 'KeyB' || code === 'KeyI') document.getElementById('btn-bag')?.click();
+    else if (code === 'KeyF') document.getElementById('btn-forge')?.click();
+    else if (code === 'KeyM') document.getElementById('btn-warp-city')?.click();
+    else if (code === 'KeyK') document.getElementById('btn-skills')?.click();
+    else if (code === 'KeyQ') document.getElementById('btn-quests')?.click();
+    else if (/^Digit[1-5]$/.test(code)) {
+      const idx = Number(code.replace('Digit', '')) - 1;
+      const btn = document.querySelectorAll('#hotbar button')[idx];
+      if (btn) btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+
   function updateZoneHud() {
     const nameEl = document.getElementById('hud-zone-name'), safeEl = document.getElementById('hud-zone-safe'); if (!nameEl || !safeEl) return;
     const z = WORLD_ZONES[currentZoneId] || WORLD_ZONES.meadow, sig = `${z.id}:${z.safeZone ? 1 : 0}`; if (sig === lastZoneHudSig) return; lastZoneHudSig = sig;
@@ -819,10 +845,17 @@ window.addEventListener('DOMContentLoaded', () => {
       torso.position.y = 0.92 + Math.sin(now * 0.004) * 0.025;
       headGroup.position.y = 1.78 + Math.sin(now * 0.004 + 0.6) * 0.03;
       const spd = state.cls === 'bow' ? 8.4 : 7.2;
-      if (Math.hypot(joy.dx, joy.dz) > 0.08) {
-        hero.position.x = THREE.MathUtils.clamp(hero.position.x + joy.dx * spd * dt, -ISLAND_R + 1.5, ISLAND_R - 1.5);
-        hero.position.z = THREE.MathUtils.clamp(hero.position.z + joy.dz * spd * dt, -ISLAND_R + 1.5, ISLAND_R - 1.5);
-        hero.rotation.y = Math.atan2(joy.dx, joy.dz); walkPhase += dt * 11;
+      let moveX = joy.dx, moveZ = joy.dz;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) moveZ -= 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) moveZ += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) moveX += 1;
+      const moveLen = Math.hypot(moveX, moveZ);
+      if (moveLen > 0.08) {
+        if (moveLen > 1) { moveX /= moveLen; moveZ /= moveLen; }
+        hero.position.x = THREE.MathUtils.clamp(hero.position.x + moveX * spd * dt, -ISLAND_R + 1.5, ISLAND_R - 1.5);
+        hero.position.z = THREE.MathUtils.clamp(hero.position.z + moveZ * spd * dt, -ISLAND_R + 1.5, ISLAND_R - 1.5);
+        hero.rotation.y = Math.atan2(moveX, moveZ); walkPhase += dt * 11;
         armL.rotation.x = Math.sin(walkPhase) * 0.55; armR.rotation.x = -Math.sin(walkPhase) * 0.45; legL.rotation.x = -Math.sin(walkPhase) * 0.55; legR.rotation.x = Math.sin(walkPhase) * 0.55;
       }
       kiteRing.position.set(hero.position.x, 0.08, hero.position.z);
