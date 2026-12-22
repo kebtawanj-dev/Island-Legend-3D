@@ -24,11 +24,11 @@ html, body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-.rarity-common { border-color: #94a3b8; }
-.rarity-uncommon { border-color: #4ade80; }
-.rarity-rare { border-color: #38bdf8; }
-.rarity-epic { border-color: #c084fc; }
+.rarity-common { border-color: rgba(148, 163, 184, 0.55); }
+.rarity-uncommon { border-color: rgba(74, 222, 128, 0.75); box-shadow: 0 0 12px rgba(74, 222, 128, 0.16); }
+.rarity-rare { border-color: rgba(56, 189, 248, 0.8); box-shadow: 0 0 14px rgba(56, 189, 248, 0.22); }
+.rarity-epic { border-color: rgba(192, 132, 252, 0.85); box-shadow: 0 0 16px rgba(192, 132, 252, 0.26); }
 .rarity-legendary {
-  border-color: #facc15;
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+  border-color: rgba(250, 204, 21, 0.95);
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.35), inset 0 0 10px rgba(250, 204, 21, 0.12);
 }
