@@ -11,10 +11,8 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- Fatal Error Banner -->
   <div id="fatal-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[95] px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold shadow-lg"></div>
 
-  <!-- Title / 3-Slot Save / Character Creator -->
   <div id="title-screen" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3">
     <div class="w-full max-w-2xl rounded-2xl bg-slate-900/95 border border-amber-400/50 p-4 space-y-3 max-h-[94dvh] overflow-y-auto shadow-2xl">
       <div class="text-center">
@@ -35,70 +33,52 @@
     </div>
   </div>
 
-  <!-- HUD -->
   <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none safe-hud">
     <div class="flex items-start justify-between p-2.5 gap-2">
-      <!-- Status, Zone, EXP, Forge & Combat Log -->
       <div class="pointer-events-auto rounded-xl bg-slate-950/80 border border-slate-700/80 px-3 py-2 text-xs space-y-1 min-w-[205px] max-w-[280px]">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span id="hud-zone-name" class="px-2 py-0.5 rounded-md bg-slate-800/90 border border-sky-400/60 text-[10px] font-black text-sky-200">ทุ่งปิย่า</span>
           <span id="hud-zone-safe" class="px-2 py-0.5 rounded-md bg-rose-950/90 border border-rose-500/70 text-[10px] font-black text-rose-300">เขตอันตราย</span>
         </div>
-
         <div id="hud-title" class="font-bold text-amber-300">Lv.1 • Wave 1</div>
-
-        <!-- HP Bar -->
         <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-600">
           <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-100" style="width:100%"></div>
         </div>
         <div id="hud-hp" class="text-[11px] text-emerald-300 font-semibold">HP 160/160 • Gold 1200</div>
-
-        <!-- EXP Bar -->
         <div class="w-full h-1.5 rounded-full bg-slate-800/90 overflow-hidden border border-sky-500/40">
           <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-indigo-400 transition-all duration-100" style="width:0%"></div>
         </div>
         <div id="hud-exp-txt" class="text-[10px] text-sky-300 font-semibold">EXP 0/100 (0%)</div>
-
-        <!-- Potions, Power & Equipped Weapon Forge Badge -->
         <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
           <span id="hud-exp-boost" class="hidden px-2 py-0.5 rounded-full bg-purple-600/90 text-[10px] font-bold"></span>
           <button id="btn-use-hp" type="button" class="px-2 py-0.5 rounded bg-emerald-600 active:scale-95 text-[10px] font-bold">ยา HP</button>
           <span id="hud-atk-info" class="text-[10px] text-sky-300 font-bold">PWR 0</span>
           <span id="hud-weapon-forge" class="px-1.5 py-0.5 rounded border border-amber-400/50 bg-slate-800/90 text-[10px] font-bold text-amber-300">+0 • ไร้ธาตุ</span>
         </div>
-
-        <!-- Target Weakness & Elemental Match Alert -->
         <div id="hud-target-weakness" class="hidden pt-1 flex items-center gap-1.5 flex-wrap text-[10px] font-bold"></div>
         <div id="hud-elem-match-alert" class="hidden pt-1 text-[10px] font-black"></div>
-
-        <!-- Combat Log -->
         <div id="combat-log" class="space-y-0.5 text-[10px] text-rose-300 max-w-[260px] pt-0.5"></div>
       </div>
 
-      <!-- Circular Radar Minimap -->
       <canvas id="minimap" width="84" height="84" class="rounded-full border-2 border-amber-400/70 bg-slate-950/85 shrink-0"></canvas>
 
-      <!-- Top Right Menu Buttons -->
       <div class="pointer-events-auto flex flex-wrap justify-end gap-1.5 text-[11px] font-bold max-w-[265px]">
         <button id="btn-skills" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-emerald-400/70">สกิล (50)</button>
         <button id="btn-bag" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-amber-400/70">กระเป๋า & 8 ช่อง</button>
         <button id="btn-forge" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-orange-400/70">ตีบวก</button>
         <button id="btn-shop" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-purple-400/70">ร้านค้า</button>
         <button id="btn-branch" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-sky-400/70">คลาส</button>
-
         <button id="btn-quests" type="button" class="relative px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-amber-300/80 text-amber-200">
           เควสต์บอส
           <span id="quest-badge-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-ping"></span>
           <span id="quest-badge-core" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-950"></span>
         </button>
-
         <button id="btn-test-boss" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-950/90 border border-rose-400/80 text-rose-200">เทสบอส</button>
         <button id="btn-toggle-sfx" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-emerald-400/70 text-emerald-300">SFX: ON</button>
         <button id="btn-warp-city" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-400/80 text-cyan-200">กลับเมือง</button>
       </div>
     </div>
 
-    <!-- Boss HP Bar & Phase 2 Alert -->
     <div id="hud-boss-wrap" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-30 w-[min(90vw,420px)] pointer-events-none space-y-1">
       <div class="flex items-center justify-between text-[11px] font-black px-1">
         <span id="hud-boss-name" class="text-amber-300 drop-shadow">BOSS</span>
@@ -112,7 +92,6 @@
       </div>
     </div>
 
-    <!-- Boss Drop Banner (Quick Forge CTA) -->
     <div id="hud-boss-drop-banner" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-30 w-[min(92vw,440px)] pointer-events-auto rounded-2xl bg-slate-950/95 border-2 border-amber-400 px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-3">
       <div class="min-w-0">
         <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">BOSS DROP</div>
@@ -124,12 +103,10 @@
       </div>
     </div>
 
-    <!-- Left Joystick -->
     <div id="joy-zone" class="pointer-events-auto fixed bottom-4 left-4 w-28 h-28 rounded-full bg-slate-950/60 border-2 border-sky-400/50 flex items-center justify-center touch-none">
       <div id="joy-thumb" class="w-11 h-11 rounded-full bg-sky-400/80 shadow-lg"></div>
     </div>
 
-    <!-- Right Controls: Skill Hotbar + Manual Basic Attack -->
     <div class="pointer-events-auto fixed bottom-4 right-4 flex flex-col items-end gap-2 touch-none">
       <div id="hotbar" class="flex items-end gap-2"></div>
       <button id="btn-basic-atk" type="button" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-4 border-amber-200/90 shadow-xl text-slate-950 font-black text-xs flex flex-col items-center justify-center active:scale-90 touch-none">
@@ -140,7 +117,6 @@
     </div>
   </div>
 
-  <!-- Modal (Auto-PAUSED) -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-3">
     <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 max-h-[88dvh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-700 pb-2">
