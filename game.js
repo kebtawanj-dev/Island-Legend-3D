@@ -606,8 +606,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Gates & Zones
-  const gateMeshes = [];
+  // Gates & Zones (gateMeshes declared once at top)
   const clearZoneGates = () => { while (gateMeshes.length) { const g = gateMeshes.pop(); scene.remove(g.group); disposeObj(g.group); } };
   function buildZoneGates(zone) {
     clearZoneGates();
