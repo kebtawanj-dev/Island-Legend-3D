@@ -32,3 +32,51 @@ html, body {
   border-color: rgba(250, 204, 21, 0.95);
   box-shadow: 0 0 20px rgba(250, 204, 21, 0.35), inset 0 0 10px rgba(250, 204, 21, 0.12);
 }
+
+.dmg-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 2px 6px rgba(2, 6, 23, 0.95), 0 0 10px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.dmg-normal { color: #f8fafc; font-size: 14px; }
+.dmg-weak   { color: #4ade80; font-size: 17px; }
+.dmg-resist { color: #94a3b8; font-size: 12px; }
+.dmg-crit   { color: #facc15; font-size: 20px; }
+.dmg-crit-weak { color: #fb923c; font-size: 22px; }
+
+.mob-hp-wrap {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.mob-hp-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+.mob-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ef4444, #fb7185);
+  transition: width 0.08s linear;
+}
+.mob-hp-wrap.is-boss .mob-hp-track { height: 9px; border-color: rgba(250, 204, 21, 0.85); }
+.mob-hp-wrap.is-boss .mob-hp-fill { background: linear-gradient(90deg, #dc2626, #f97316, #facc15); }
+.mob-hp-wrap.is-locked .mob-hp-track { border-color: #facc15; box-shadow: 0 0 10px rgba(250, 204, 21, 0.75); }
+.mob-hp-label {
+  font-size: 9px;
+  font-weight: 900;
+  text-align: center;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
