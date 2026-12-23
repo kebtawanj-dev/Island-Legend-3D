@@ -88,7 +88,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const EQUIP_SLOTS = ['weapon', 'offhand', 'helm', 'mask', 'armor', 'gloves', 'boots', 'accessory'];
   const SLOT_LABELS = { weapon: 'อาวุธ', offhand: 'ของเสริม/โล่', helm: 'หมวก', mask: 'หน้ากาก', armor: 'เสื้อเกราะ', gloves: 'ถุงมือ', boots: 'รองเท้า', accessory: 'เครื่องประดับ' };
   const RARITY_MULT = { common: 1.0, uncommon: 1.25, rare: 1.55, epic: 1.95, legendary: 2.5 };
-  const STAT_LABELS = { str: 'STR (พลังโจมตี)', vit: 'VIT (อึด/เกราะ)', int: 'INT (เวทย์/ธาตุ)', agi: 'AGI (ความไว/คริ)' };
+  const STAT_LABELS = { str: 'STR', int: 'INT', agi: 'AGI', luk: 'LUK', wit: 'WIT', vit: 'VIT' };
+  const STAT_ORDER = ['str', 'int', 'agi', 'luk', 'wit', 'vit'];
+  const STAT_NAMES_FULL = { str: 'STR (Strength)', int: 'INT (Intelligence)', agi: 'AGI (Agility)', luk: 'LUK (Luck)', wit: 'WIT (Wisdom)', vit: 'VIT (Vitality)' };
 
   const CLASSES = [
     { id: 'sword',  name: 'นักดาบ',   color: 0x38bdf8, hex: '#38bdf8', mainStat: 'str', ranged: false, range: 3.9,  hint: 'ฟันประชิดสมดุล เคลียร์มอนไว ขึ้นสาย Blade Knight / Vanguard' },
@@ -195,6 +197,35 @@ window.addEventListener('DOMContentLoaded', () => {
     }));
   });
 
+  const SKILL_TIERS = [
+    { id: 0, label: '0', reqLv: 1 },
+    { id: 1, label: 'I', reqLv: 3 },
+    { id: 2, label: 'II', reqLv: 7 },
+    { id: 3, label: 'III', reqLv: 12 }
+  ];
+
+  function buildClassSkillTree(clsId) {
+    const clsObj = CLASSES.find((c) => c.id === clsId) || CLASSES[0];
+    const p = clsObj.name;
+    return [
+      { id: `${clsId}_t0_a`, name: `${p} • ฟันเปิดทาง`, tier: 0, col: 0, row: 0, parent: null, maxLv: 5, type: 'aoe', mult: 1.6, cd: 3.0 },
+      { id: `${clsId}_t0_b`, name: `${p} • บัฟปลุกพลัง`, tier: 0, col: 1, row: 1, parent: `${clsId}_t0_a`, maxLv: 5, type: 'buff', mult: 1.0, cd: 8.0 },
+      { id: `${clsId}_t0_c`, name: `${p} • กระแทกพื้น`, tier: 0, col: 2, row: 2, parent: `${clsId}_t0_b`, maxLv: 5, type: 'slam', mult: 2.2, cd: 5.5 },
+
+      { id: `${clsId}_t1_a`, name: `${p} • คมผ่าวง`, tier: 1, col: 0, row: 0, parent: null, maxLv: 5, type: 'aoe', mult: 2.5, cd: 4.2 },
+      { id: `${clsId}_t1_b`, name: `${p} • พายุต่อเนื่อง`, tier: 1, col: 1, row: 1, parent: `${clsId}_t1_a`, maxLv: 5, type: 'aoe', mult: 2.9, cd: 5.0 },
+      { id: `${clsId}_t1_c`, name: `${p} • เสาธาตุ`, tier: 1, col: 2, row: 0, parent: `${clsId}_t1_b`, maxLv: 5, type: 'pillar', mult: 3.3, cd: 6.5 },
+      { id: `${clsId}_t1_d`, name: `${p} • เกราะสะท้อน`, tier: 1, col: 2, row: 2, parent: `${clsId}_t1_b`, maxLv: 5, type: 'buff', mult: 1.2, cd: 10.0 },
+
+      { id: `${clsId}_t2_a`, name: `${p} • ระเบิดวงกว้าง`, tier: 2, col: 0, row: 1, parent: null, maxLv: 5, type: 'slam', mult: 3.8, cd: 7.0 },
+      { id: `${clsId}_t2_b`, name: `${p} • ฝนธาตุ`, tier: 2, col: 1, row: 0, parent: `${clsId}_t2_a`, maxLv: 5, type: 'pillar', mult: 4.2, cd: 7.5 },
+      { id: `${clsId}_t2_c`, name: `${p} • คลื่นกวาดล้าง`, tier: 2, col: 2, row: 1, parent: `${clsId}_t2_a`, maxLv: 5, type: 'aoe', mult: 4.6, cd: 8.5 },
+
+      { id: `${clsId}_t3_a`, name: `${p} • พิพากษาสูงสุด`, tier: 3, col: 0, row: 1, parent: null, maxLv: 5, type: 'slam', mult: 5.5, cd: 11.0 },
+      { id: `${clsId}_t3_b`, name: `${p} • ล้างกระดาน`, tier: 3, col: 2, row: 1, parent: `${clsId}_t3_a`, maxLv: 5, type: 'pillar', mult: 6.8, cd: 14.0 }
+    ];
+  }
+
   const SHOP_EXP = [{ id: 'x2', name: 'EXP x2 (10m)', mult: 2, sec: 600, price: 250 }, { id: 'x5', name: 'EXP x5 (10m)', mult: 5, sec: 600, price: 700 }, { id: 'x10', name: 'EXP x10 (5m)', mult: 10, sec: 300, price: 1500 }];
   const SHOP_HP  = [{ id: 'hp_s', name: 'ยา HP เล็ก', heal: 60, price: 50 }, { id: 'hp_m', name: 'ยา HP กลาง', heal: 120, price: 130 }, { id: 'hp_l', name: 'ยา HP ใหญ่', heal: 240, price: 280 }];
 
@@ -253,10 +284,11 @@ window.addEventListener('DOMContentLoaded', () => {
     return {
       slot, name: 'Kebtawan', cls: 'cards', branchId: null, maskStyle: 'half_visor', zoneId: 'meadow',
       level: 1, exp: 0, hp: 160, maxHp: 160, gold: 1200, wave: 1,
-      stats: { str: 12, agi: 12, int: 12, vit: 12 },
+      stats: { str: 12, int: 12, agi: 12, luk: 6, wit: 6, vit: 12 },
+      statPoints: 15, skillPoints: 15, skillLevels: {},
       expBoost: { mult: 1, remainSec: 0 }, potions: { hp_s: 3, hp_m: 1, hp_l: 1 },
       stones: { refine_stone: 6, refine_high: 2, safe_scroll: 1, elem_fire: 1, elem_lightning: 2, elem_ice: 1, elem_poison: 1, elem_light: 1 },
-      quests: {}, equippedHotbar: ['cards_sk_1', 'cards_sk_2'],
+      quests: {}, equippedHotbar: [],
       inventory: [w, m, makeItem('offhand', 'สำรับไพ่สำรอง', 12, 'common'), makeItem('armor', 'เสื้อคลุมฝึกหัด', 14, 'common'), makeItem('armor', 'เกราะเก่าขาด', 6, 'common')]
     };
   }
@@ -274,11 +306,21 @@ window.addEventListener('DOMContentLoaded', () => {
       state.quests[q.id] = Object.assign({ progress: 0, claimed: false }, state.quests[q.id] || {});
     });
   }
-  ensureForgeState(); ensureQuestState();
+  function ensureCharacterStats() {
+    state.stats = Object.assign({ str: 12, int: 12, agi: 12, luk: 6, wit: 6, vit: 12 }, state.stats || {});
+    if (typeof state.statPoints !== 'number') state.statPoints = Math.max(0, (state.level - 1) * 5 + 15);
+  }
+  function ensureSkillTreeState() {
+    state.skillLevels = state.skillLevels || {};
+    if (typeof state.skillPoints !== 'number') state.skillPoints = Math.max(12, (state.level || 1) * 3 + 12);
+    state.equippedHotbar = Array.isArray(state.equippedHotbar) ? state.equippedHotbar : [];
+  }
+  ensureForgeState(); ensureQuestState(); ensureCharacterStats(); ensureSkillTreeState();
 
   let started = false, paused = true, buffTimer = 0, shakeTime = 0, walkPhase = 0, basicAtkCd = 0, petAtkCd = 1.6, bossDropBannerTimer = 0, warpCityCooldown = 0, zoneGateCooldown = 0;
   let currentZoneId = WORLD_ZONES[state.zoneId] ? state.zoneId : 'meadow';
-  let forgeUseSafeScroll = true, lastWeaknessSig = '', lastBossSig = '', lastWeaponHudSig = '', lastElemMatchSig = '', lastExpHudSig = '', lastZoneHudSig = '', lastWarpCitySig = '', lastQuestBadgeSig = '';
+  let forgeUseSafeScroll = true, charInfoSubView = 'main', activeSkillTier = 0, draftSkillLevels = {}, draftSkillPoints = 0, selectedSkillId = null;
+  let lastWeaknessSig = '', lastBossSig = '', lastWeaponHudSig = '', lastElemMatchSig = '', lastExpHudSig = '', lastZoneHudSig = '', lastWarpCitySig = '', lastQuestBadgeSig = '';
   const cd = {}, monsters = [], bolts = [], heroProj = [], vfxList = [], slashArcs = [], bossTelegraphs = [], gateMeshes = [];
 
   const getEquippedItem = (slot) => state.inventory.find((x) => x.equipped && x.slot === slot) || null;
@@ -287,6 +329,25 @@ window.addEventListener('DOMContentLoaded', () => {
   function getBasicDmg() {
     const br = (CLASS_BRANCHES[state.cls] || []).find((b) => b.id === state.branchId);
     return Math.round((16 + getTotalEquipPower() * 0.9) * (br?.passive?.atk || 1) * (buffTimer > 0 ? 1.25 : 1));
+  }
+  function getCritChance() {
+    const st = state.stats || {};
+    return Math.min(0.75, Math.max(0.05, 0.10 + Number(st.luk || 0) * 0.0045 + (Number(st.agi || 0) + Number(st.int || 0)) * 0.0012));
+  }
+  function getSkillCooldownReduction() {
+    const st = state.stats || {};
+    const br = (CLASS_BRANCHES[state.cls] || []).find((b) => b.id === state.branchId);
+    const branchCdr = br?.passive?.cdr || 0;
+    const witCdr = Math.min(0.45, Math.max(0, Number(st.wit || 0) * 0.0035));
+    return Math.min(0.60, 1 - (1 - branchCdr) * (1 - witCdr));
+  }
+  function getEffectiveSkillCooldown(sk) {
+    return Math.max(0.45, Number((Number(sk?.cd || 2) * (1 - getSkillCooldownReduction())).toFixed(2)));
+  }
+  function getCombatPowerScore() {
+    const st = state.stats || {};
+    const statSum = (st.str || 0) * 18 + (st.int || 0) * 18 + (st.agi || 0) * 15 + (st.luk || 0) * 14 + (st.wit || 0) * 14 + (st.vit || 0) * 16;
+    return Math.round(getTotalEquipPower() * 24 + statSum + (state.level || 1) * 120);
   }
   function getWeaponElementTheme() {
     const wf = getEquippedWeapon()?.forge || { plus: 0, element: 'none' };
@@ -297,36 +358,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function persist() { state.zoneId = currentZoneId; saves[activeSlot] = state; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saves)); } catch (_) {} }
 
-  function getForgeSuccessRate(plus, usedHigh) {
-    let rate = plus < 4 ? 1.0 : plus < 7 ? 0.8 : plus < 10 ? 0.58 : plus < 13 ? 0.38 : 0.22;
-    if (usedHigh && plus >= 7) rate = Math.min(0.95, rate + 0.18);
-    return rate;
-  }
-  function tryRefineEquippedWeapon(useSafeScroll = false) {
-    ensureForgeState(); const w = getEquippedWeapon(); if (!w) return { ok: false, msg: 'กรุณาสวมใส่อาวุธก่อน' };
-    w.forge = w.forge || { plus: 0, element: 'none' }; const plus = w.forge.plus;
-    if (plus >= 15) return { ok: false, msg: 'อาวุธตัน +15 แล้ว' };
-    const useHigh = plus >= 7 && state.stones.refine_high > 0, key = useHigh ? 'refine_high' : 'refine_stone';
-    if ((state.stones[key] || 0) <= 0) return { ok: false, msg: `ขาด ${FORGE_STONES[key].name}` };
-    if (useSafeScroll && plus >= 7 && (state.stones.safe_scroll || 0) <= 0) return { ok: false, msg: 'ขาดใบกันแตก' };
-    state.stones[key] -= 1; if (useSafeScroll && plus >= 7) state.stones.safe_scroll -= 1;
-    const rate = getForgeSuccessRate(plus, useHigh);
-    if (Math.random() <= rate) { w.forge.plus += 1; buildClassWeapon(state.cls); persist(); return { ok: true, msg: `ตีบวกสำเร็จ! ${w.name} +${w.forge.plus}` }; }
-    if (!useSafeScroll && plus >= 7) { w.forge.plus = Math.max(6, plus - 1); buildClassWeapon(state.cls); }
-    persist(); return { ok: false, msg: `ตีบวกพลาด (${Math.round(rate * 100)}%) -> เหลือ +${w.forge.plus}` };
-  }
-  function applyElementStone(key) {
-    ensureForgeState(); const w = getEquippedWeapon(), st = FORGE_STONES[key];
-    if (!w || !st?.element || (state.stones[key] || 0) <= 0) return { ok: false, msg: 'หินธาตุไม่พอ' };
-    state.stones[key] -= 1; w.forge = w.forge || { plus: 0, element: 'none' }; w.forge.element = st.element;
-    buildClassWeapon(state.cls); persist(); return { ok: true, msg: `ฝังธาตุ ${ELEMENT_PALETTE[st.element].label} สำเร็จ` };
-  }
-  function buyForgeStone(key, qty = 1) {
-    ensureForgeState(); const st = FORGE_STONES[key]; if (!st) return;
-    const cost = st.price * qty; if (state.gold < cost) return logCombat('ทองไม่พอซื้อหิน');
-    state.gold -= cost; state.stones[key] = (state.stones[key] || 0) + qty; persist(); logCombat(`ซื้อ ${st.name} x${qty}`);
-  }
-
+  // Three.js Scene
   const canvas = document.getElementById('game-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -348,7 +380,6 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Anime Scenery & Zone Props
   const sceneryGroup = new THREE.Group(); scene.add(sceneryGroup);
   const animatedClouds = [], floatingMotes = [];
   let zoneRimMesh = null, zoneBaseFogColor = new THREE.Color(0x38bdf8), zoneBaseFogDensity = 0.0065, zoneBaseRimColor = new THREE.Color(0xfde047);
@@ -414,7 +445,6 @@ window.addEventListener('DOMContentLoaded', () => {
     if (zoneRimMesh?.material) { zoneRimMesh.material.color.copy(zoneBaseRimColor).lerp(bossPhase2RimTarget, phase2Blend); zoneRimMesh.material.opacity = THREE.MathUtils.clamp(0.42 + phase2Blend * 0.42 + (hasP2 ? Math.sin(now * 0.006) * 0.16 : 0), 0.3, 0.95); }
   }
 
-  // Blob Shadows
   let sharedBlobShadowTex = null;
   function getBlobShadowTexture() {
     if (sharedBlobShadowTex) return sharedBlobShadowTex;
@@ -491,8 +521,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const group = new THREE.Group(); group.name = 'hero_back_aura'; group.position.set(0, 1.18, -0.34); group.userData = { plus, isRainbow, phase: 0 };
     const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.25, 4, 4), new THREE.MeshBasicMaterial({ color: pal.main, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     cape.name = 'back_cape'; cape.position.set(0, -0.25, -0.06); cape.rotation.x = 0.22; group.add(cape);
-    const layers = isRainbow ? 2 : 1;
-    for (let l = 0; l < layers; l++) {
+    for (let l = 0; l < (isRainbow ? 2 : 1); l++) {
       const sc = l === 0 ? 1.0 : 1.28, mat = new THREE.MeshBasicMaterial({ color: l === 0 ? pal.glow : 0xffffff, transparent: true, opacity: l === 0 ? 0.65 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       [-1, 1].forEach((side) => { const w = new THREE.Group(); w.name = l === 0 ? `wing_main_${side}` : `wing_outer_${side}`; const b = new THREE.Mesh(new THREE.ConeGeometry(0.32 * sc, 1.55 * sc, 6), mat); b.position.set(side * 0.72 * sc, 0.26 * sc, 0); b.rotation.z = -side * (0.95 + l * 0.14); w.add(b); group.add(w); });
     }
@@ -551,7 +580,7 @@ window.addEventListener('DOMContentLoaded', () => {
     ring.rotation.x = -Math.PI / 2; ring.name = 'p2_ring_outer'; aura.add(ring); boss.mesh.add(aura);
   }
 
-  // Monster HP Bars & Floating Damage
+  // Monster HP & Floating Damage
   const mobHpLayer = document.getElementById('monster-hp-layer'), mobHpMap = new Map(), _mobProjVec = new THREE.Vector3();
   function clearMonsterHpBars() { mobHpMap.forEach((e) => e.el.remove()); mobHpMap.clear(); }
   function updateMonsterHpBars() {
@@ -606,7 +635,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Gates & Zones (gateMeshes declared once at top)
+  // Zones & Gates
   const clearZoneGates = () => { while (gateMeshes.length) { const g = gateMeshes.pop(); scene.remove(g.group); disposeObj(g.group); } };
   function buildZoneGates(zone) {
     clearZoneGates();
@@ -648,7 +677,7 @@ window.addEventListener('DOMContentLoaded', () => {
     warpCityCooldown = 15; spawnVFX(hero.position, 'pillar', 0x38bdf8, 3.0); SFX.playElementShotSfx('light', 4); travelToZone('city', [17, 0, 0]);
   });
 
-  // Combat, Target Lock & Slash Arc
+  // Combat & VFX
   const logCombat = (msg) => { const el = document.getElementById('combat-log'); if (!el) return; const d = document.createElement('div'); d.textContent = msg; el.prepend(d); while (el.children.length > 3) el.lastElementChild.remove(); setTimeout(() => d.remove(), 2200); };
   let lockedTarget = null, lockHoldTimer = 0, attackAnimTimer = 0, attackAnimDuration = 0.28, attackSwingDir = 1;
   const attackDashVec = { x: 0, z: 0 };
@@ -731,13 +760,19 @@ window.addEventListener('DOMContentLoaded', () => {
     const idx = monsters.indexOf(m); if (idx !== -1) monsters.splice(idx, 1);
     const mult = (state.expBoost?.remainSec > 0) ? state.expBoost.mult : 1; state.exp += 32 * mult; state.gold += m.isBoss ? 240 : 45;
     if (m.isBoss) { const drops = rollBossStoneDrops(m); const summary = drops.map((d) => `${FORGE_STONES[d.key]?.name} x${d.qty}`).join(', '); logCombat(`บอสดรอป: ${summary}`); showBossDropBanner(`ดรอป: ${summary}`); recordBossQuestProgress(m); }
-    if (state.exp >= state.level * 100) { state.exp = 0; state.level++; state.maxHp += 25; state.hp = state.maxHp; } persist();
+    if (state.exp >= state.level * 100) {
+      state.exp = 0; state.level++; state.maxHp += 25; state.hp = state.maxHp;
+      state.statPoints = (state.statPoints || 0) + 5;
+      state.skillPoints = (state.skillPoints || 0) + 3;
+      logCombat(`LEVEL UP! Lv.${state.level} (+5 Stat Pt, +3 SP)`);
+    }
+    persist();
   }
   function damageMonster(m, raw) {
     if (!m || m.dead) return;
     const elem = getEquippedWeapon()?.forge?.element || 'none', cfg = ELEMENT_WEAKNESS[m.kind] || { weak: [], resist: [] };
     const isWeak = cfg.weak.includes(elem), isResist = cfg.resist.includes(elem);
-    const isCrit = Math.random() < Math.min(0.55, 0.12 + ((state.stats?.agi || 12) + (state.stats?.int || 12)) * 0.004);
+    const isCrit = Math.random() < getCritChance();
     const finalDmg = Math.max(1, Math.round(raw * (isWeak ? 1.45 : isResist ? 0.75 : 1.0) * (isCrit ? 1.75 : 1.0)));
     m.hp -= finalDmg; spawnFloatingDamage(m.mesh.position, finalDmg, { isWeak, isResist, isCrit });
     if (!m.dead && m.isBoss && !m.phase2Triggered && m.hp <= m.maxHp * 0.5) startBossPhase2Telegraph(m);
@@ -759,63 +794,162 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   document.getElementById('btn-basic-atk').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); performBasicAttack(); });
 
-  const hotbarBtns = new Map();
+  // Skill Tree & Hotbar Scaling
+  const CLASS_SKILL_TREE_CACHE = {};
+  const getSkillTreeForClass = (clsId) => (CLASS_SKILL_TREE_CACHE[clsId] ||= buildClassSkillTree(clsId));
+  const getSkillLevel = (skillId) => Math.max(0, Number(state.skillLevels?.[skillId] || 0));
   const canUnlockSkill = (sk) => state.level >= sk.reqLv && Object.entries(sk.reqStats || {}).every(([k, v]) => (state.stats[k] || 0) >= v);
+
+  function findSkillDef(skillId, clsId = state.cls) {
+    const node = getSkillTreeForClass(clsId).find((n) => n.id === skillId);
+    if (node) {
+      const lv = Math.max(1, getSkillLevel(skillId));
+      const lvBonus = lv - 1;
+      const baseRadius = node.type === 'buff' ? 3.2 : node.type === 'slam' ? 4.8 : node.type === 'pillar' ? 4.2 : 3.9;
+      return { ...node, lv, dmgMult: Number((node.mult * (1 + lvBonus * 0.18)).toFixed(2)), scaledRadius: Number((baseRadius * (node.type === 'buff' ? 1 : (1 + lvBonus * 0.10))).toFixed(2)) };
+    }
+    const legacy = (CLASS_SKILLS[clsId] || []).find((s) => s.id === skillId);
+    if (!legacy) return null;
+    const lv = Math.max(1, getSkillLevel(skillId));
+    return { ...legacy, lv, dmgMult: Number((legacy.mult * (1 + (lv - 1) * 0.18)).toFixed(2)), scaledRadius: Number(((legacy.radius || 3.8) * (1 + (lv - 1) * 0.10)).toFixed(2)) };
+  }
+
+  const hotbarBtns = new Map();
   function buildHotbarOnce() {
-    const hb = document.getElementById('hotbar'); hb.innerHTML = ''; hotbarBtns.clear();
-    (CLASS_SKILLS[state.cls] || []).filter((s) => (state.equippedHotbar || []).includes(s.id) && canUnlockSkill(s)).slice(0, 5).forEach((sk) => {
-      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'w-16 h-16 rounded-2xl bg-slate-900/90 border-2 border-sky-400/80 flex items-center justify-center relative touch-none';
-      btn.innerHTML = `${getSkillSvgIcon(sk, state.cls)}<span class="cd-txt absolute bottom-0.5 px-1 rounded bg-slate-950/90 text-emerald-300 text-[9px] font-black">RDY</span>`;
+    ensureSkillTreeState();
+    const hb = document.getElementById('hotbar'); if (!hb) return;
+    hb.innerHTML = ''; hotbarBtns.clear();
+    const unlockedTreeIds = getSkillTreeForClass(state.cls).filter((n) => (state.skillLevels[n.id] || 0) > 0).sort((a, b) => (state.skillLevels[b.id] || 0) - (state.skillLevels[a.id] || 0)).map((n) => n.id);
+    let ids = (state.equippedHotbar || []).filter((id) => findSkillDef(id, state.cls));
+    if (unlockedTreeIds.length > 0) ids = [...new Set([...ids.filter((id) => unlockedTreeIds.includes(id)), ...unlockedTreeIds])].slice(0, 5);
+    else if (ids.length === 0) ids = (CLASS_SKILLS[state.cls] || []).filter(canUnlockSkill).slice(0, 2).map((s) => s.id);
+
+    ids.forEach((skillId) => {
+      const sk = findSkillDef(skillId, state.cls); if (!sk) return;
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'w-16 h-16 rounded-2xl bg-slate-900/90 border-2 border-sky-400/80 flex items-center justify-center relative touch-none';
+      btn.innerHTML = `${getSkillSvgIcon(sk, state.cls)}<span class="absolute top-0.5 left-1 px-1 rounded bg-amber-400/95 text-slate-950 text-[8px] font-black">Lv.${sk.lv}</span><span class="cd-txt absolute bottom-0.5 px-1 rounded bg-slate-950/90 text-emerald-300 text-[9px] font-black">RDY</span>`;
       btn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation(); e.preventDefault(); if ((cd[sk.id] || 0) > 0) return; cd[sk.id] = sk.cd;
-        const t = acquireSmoothTarget(13), pos = t ? t.mesh.position.clone() : hero.position.clone(), theme = getWeaponElementTheme();
+        e.stopPropagation(); e.preventDefault(); if (!started || paused) return;
+        const activeSk = findSkillDef(skillId, state.cls) || sk;
+        if ((cd[activeSk.id] || 0) > 0) return;
+        cd[activeSk.id] = getEffectiveSkillCooldown(activeSk);
+        const t = acquireSmoothTarget(Math.max(13, activeSk.scaledRadius + 4));
+        const pos = t ? t.mesh.position.clone() : hero.position.clone();
+        const theme = getWeaponElementTheme();
         triggerAttackMotion(t, true);
-        if (sk.type === 'buff') { buffTimer = 6; spawnVFX(hero.position, 'ring', 0x34d399, 3.2); return; }
+        if (activeSk.type === 'buff') { buffTimer = 5.5 + activeSk.lv * 0.8; spawnVFX(hero.position, 'ring', 0x34d399, activeSk.scaledRadius); return; }
         SFX.playElementShotSfx(theme.key, theme.plus);
-        if (sk.type === 'aoe' || sk.type === 'slam') spawnSlashArc(hero.position, hero.rotation.y, theme.ring, Math.min(2.1, sk.radius * 0.34), attackSwingDir);
-        spawnVFX(pos, sk.type, theme.ring, sk.radius);
-        monsters.slice().forEach((m) => { if (!m.dead && m.mesh.position.distanceTo(pos) <= sk.radius) damageMonster(m, Math.round((24 + getTotalEquipPower()) * sk.mult)); });
+        if (activeSk.type === 'aoe' || activeSk.type === 'slam') spawnSlashArc(hero.position, hero.rotation.y, theme.ring, Math.min(2.6, activeSk.scaledRadius * 0.36), attackSwingDir);
+        spawnVFX(pos, activeSk.type, theme.ring, activeSk.scaledRadius);
+        const skillDmg = Math.round((24 + getTotalEquipPower()) * activeSk.dmgMult);
+        monsters.slice().forEach((m) => { if (!m.dead && m.mesh.position.distanceTo(pos) <= activeSk.scaledRadius) damageMonster(m, skillDmg); });
       });
-      hb.appendChild(btn); hotbarBtns.set(sk.id, btn.querySelector('.cd-txt'));
+      hb.appendChild(btn); hotbarBtns.set(skillId, btn.querySelector('.cd-txt'));
     });
   }
 
+  // Modals
   const mb = document.getElementById('modal-backdrop');
   function openModal(title, html) { paused = true; hideBossDropBanner(); document.getElementById('modal-title').textContent = `${title} (PAUSED)`; document.getElementById('modal-content').innerHTML = html; mb.classList.remove('hidden'); }
   document.getElementById('btn-close-modal').onclick = () => { mb.classList.add('hidden'); paused = false; persist(); buildHotbarOnce(); };
 
+  function allocateStatPoint(key, delta = 1) {
+    ensureCharacterStats();
+    if (!STAT_ORDER.includes(key)) return;
+    if (delta > 0) {
+      if (state.statPoints <= 0) return logCombat('แต้มสเตตัสหมดแล้ว');
+      const add = Math.min(delta, state.statPoints);
+      state.stats[key] = (state.stats[key] || 0) + add; state.statPoints -= add;
+      if (key === 'vit') { state.maxHp += add * 18; state.hp = Math.min(state.maxHp, state.hp + add * 18); }
+    }
+    persist(); openCharacterInfoModal();
+  }
+
+  function openCharacterInfoModal() {
+    ensureCharacterStats();
+    const clsObj = CLASSES.find((c) => c.id === state.cls) || CLASSES[0];
+    const eqSlots = [['weapon','อาวุธ'],['offhand','โล่/เสริม'],['helm','หมวก'],['mask','หน้ากาก'],['armor','เกราะ'],['gloves','ถุงมือ'],['boots','รองเท้า'],['accessory','ประดับ'],['s9','สร้อย'],['s10','แหวน'],['s11','เพ็ต'],['s12','บอสเพ็ต'],['s13','ตรา'],['s14','ผ้าคลุม'],['s15','ล็อก'],['s16','ล็อก']];
+    const costSlots = ['หูแมว','ชุดคอส','กระโปรง','ถุงมือ','อาวุธคอส','ตุ๊กตา','ล็อก','ล็อก'];
+    const eqGridHtml = eqSlots.map(([slot, lbl], i) => { const it = EQUIP_SLOTS.includes(slot) ? getEquippedItem(slot) : null; return `<div class="seal-slot ${it ? 'filled' : ''}">${i >= 14 ? '🔒' : `<span>${it ? it.name.slice(0,5) : lbl}</span>`}</div>`; }).join('');
+    const costGridHtml = costSlots.map((lbl, i) => `<div class="seal-slot ${i >= 6 ? '' : 'filled'}">${i >= 6 ? '🔒' : `<span>${lbl}</span>`}</div>`).join('');
+    const statRowsHtml = STAT_ORDER.map((k) => `<div class="seal-stat-row" style="${clsObj.mainStat === k ? `border-color:${clsObj.hex}` : ''}"><span class="uppercase">${k.toUpperCase()}</span><span class="seal-pipe">|</span><span class="font-black">${state.stats[k] ?? 0}</span><button type="button" class="seal-btn-plus" data-stat-plus="${k}" ${state.statPoints <= 0 ? 'disabled style="opacity:.45"' : ''}>+</button><button type="button" class="seal-btn-edit" data-stat-edit="${k}">EDIT</button></div>`).join('');
+    const critPct = (getCritChance() * 100).toFixed(1), cdrPct = (getSkillCooldownReduction() * 100).toFixed(1);
+    const detailBox = charInfoSubView === 'detail' ? `<div class="mt-2 p-2.5 rounded-xl bg-[#fffaf0] border border-[#b69374] text-[11px] grid grid-cols-2 gap-1.5"><div>พลังโจมตีพื้นฐาน: <b>${getBasicDmg()}</b></div><div>พลังสวมใส่รวม: <b>${getTotalEquipPower()}</b></div><div>โอกาสคริ (LUK): <b class="text-amber-700">${critPct}%</b></div><div>ลดคูลดาวน์ (WIT): <b class="text-sky-700">${cdrPct}%</b></div></div>` : '';
+    openModal('ข้อมูลตัวละคร', `<div class="seal-panel p-3.5 space-y-3"><div class="flex items-center justify-between"><div class="seal-ribbon" style="font-size:15px;padding:4px 18px">CHARACTER INFO</div><button type="button" id="seal-inner-close" class="w-8 h-8 rounded-full bg-sky-500 border-2 border-slate-900 text-white font-black">✕</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="space-y-3"><div class="seal-box space-y-2"><div class="seal-ribbon">EQUIPMENT</div><div class="grid grid-cols-4 gap-1.5">${eqGridHtml}</div></div><div class="seal-box space-y-2"><div class="seal-ribbon">COSTUME</div><div class="grid grid-cols-4 gap-1.5">${costGridHtml}</div><button type="button" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-[11px]">คลังคอสตูมตัวโปรด</button><button type="button" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-500 text-white font-black text-[11px]">คลังคอสตูมแยกส่วน</button><button type="button" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-600 text-white font-black text-[11px]">คลังคอสตูม All-in-One</button></div></div><div class="space-y-3"><div class="seal-box space-y-1.5"><div class="seal-ribbon mb-1">INFO</div><div class="seal-info-row"><span>Name</span><span class="seal-pipe">|</span><span>${state.name}</span></div><div class="seal-info-row"><span>Level</span><span class="seal-pipe">|</span><span>${state.level}</span></div><div class="seal-info-row"><span>Class</span><span class="seal-pipe">|</span><span>${clsObj.name}</span></div><div class="seal-info-row"><span>Zone</span><span class="seal-pipe">|</span><span>${WORLD_ZONES[currentZoneId]?.name || 'ทุ่งปิย่า'}</span></div><div class="seal-info-row"><span>Wave</span><span class="seal-pipe">|</span><span>${state.wave}</span></div><div class="seal-info-row"><span>Gold</span><span class="seal-pipe">|</span><span>${state.gold}</span></div><div class="seal-info-row"><span>พลังต่อสู้</span><span class="seal-pipe">|</span><span class="text-blue-700 font-black">${getCombatPowerScore()}</span></div></div><div class="seal-box space-y-1.5"><div class="seal-ribbon mb-1">STATUS</div><div class="seal-point-bar"><span>Point &nbsp;&nbsp; ${state.statPoints}</span><span class="px-2 py-0.5 rounded-full bg-amber-300 border border-amber-700 text-[11px]">🐥?</span></div><div class="space-y-1 pt-1">${statRowsHtml}</div><div class="pt-1 flex justify-center"><button type="button" id="btn-seal-trait" class="seal-btn-green w-44">เอกลักษณ์</button></div>${detailBox}</div></div></div><div class="flex items-center justify-between pt-1"><button type="button" id="btn-seal-preview" class="seal-btn-pill">ดูภายนอก</button><button type="button" id="btn-seal-detail" class="seal-btn-pill">ดูรายละเอียด</button></div></div>`);
+    mb.querySelector('#seal-inner-close')?.addEventListener('click', () => document.getElementById('btn-close-modal')?.click());
+    mb.querySelectorAll('[data-stat-plus]').forEach((b) => { b.onclick = () => allocateStatPoint(b.dataset.statPlus, 1); });
+    mb.querySelectorAll('[data-stat-edit]').forEach((b) => { b.onclick = () => { const k = b.dataset.statEdit, inp = window.prompt(`ตั้งค่า ${STAT_NAMES_FULL[k]} (แต้มคงเหลือ: ${state.statPoints})`, String(state.stats[k] ?? 0)); if (inp === null) return; const nextVal = Math.max(1, Math.min(999, parseInt(inp, 10) || 0)), diff = nextVal - (state.stats[k] ?? 0); if (diff > state.statPoints) return logCombat('แต้มสเตตัสไม่พอ'); state.stats[k] = nextVal; state.statPoints -= diff; persist(); openCharacterInfoModal(); }; });
+    mb.querySelector('#btn-seal-trait')?.addEventListener('click', () => { charInfoSubView = charInfoSubView === 'detail' ? 'main' : 'detail'; openCharacterInfoModal(); });
+    mb.querySelector('#btn-seal-detail')?.addEventListener('click', () => { charInfoSubView = charInfoSubView === 'detail' ? 'main' : 'detail'; openCharacterInfoModal(); });
+    mb.querySelector('#btn-seal-preview')?.addEventListener('click', () => { mb.classList.add('hidden'); paused = false; });
+  }
+  document.getElementById('btn-char-info')?.addEventListener('click', (e) => { e.stopPropagation(); charInfoSubView = 'main'; openCharacterInfoModal(); });
+
+  function syncDraftSkillTree() { ensureSkillTreeState(); draftSkillLevels = Object.assign({}, state.skillLevels); draftSkillPoints = state.skillPoints; }
+  function canAdjustSkill(node, tree, delta) {
+    const cur = draftSkillLevels[node.id] || 0;
+    if (delta > 0) return draftSkillPoints > 0 && cur < node.maxLv && (!node.parent || (draftSkillLevels[node.parent] || 0) > 0);
+    return cur > 0 && !tree.some((n) => n.parent === node.id && (draftSkillLevels[n.id] || 0) > 0);
+  }
+  function openSkillTreeModal(feedback = '') {
+    ensureSkillTreeState();
+    const clsObj = CLASSES.find((c) => c.id === state.cls) || CLASSES[0], tree = getSkillTreeForClass(state.cls), tierNodes = tree.filter((n) => n.tier === activeSkillTier);
+    if (!selectedSkillId || !tierNodes.some((n) => n.id === selectedSkillId)) selectedSkillId = tierNodes[0]?.id || null;
+    const selNode = tierNodes.find((n) => n.id === selectedSkillId) || tierNodes[0];
+    const colX = [28, 138, 248], rowY = [24, 108, 192], posMap = new Map();
+    tierNodes.forEach((n) => posMap.set(n.id, { x: colX[n.col] ?? 28, y: rowY[n.row] ?? 24 }));
+    const linesSvg = tierNodes.filter((n) => n.parent && posMap.has(n.parent)).map((n) => { const p = posMap.get(n.parent), c = posMap.get(n.id), active = (draftSkillLevels[n.parent] || 0) > 0 && (draftSkillLevels[n.id] || 0) > 0, x1 = p.x + 68, y1 = p.y + 34, midX = Math.round((x1 + c.x) / 2); return `<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${c.y + 34} L ${c.x} ${c.y + 34}" fill="none" stroke="${active ? '#ea580c' : '#8c6d53'}" stroke-width="3.5" stroke-linecap="round"/>`; }).join('');
+    const nodesHtml = tierNodes.map((n) => { const lv = draftSkillLevels[n.id] || 0, conf = state.skillLevels[n.id] || 0, ok = !n.parent || (draftSkillLevels[n.parent] || 0) > 0; return `<button type="button" data-sk-node="${n.id}" class="skill-node-card ${lv > 0 ? 'unlocked' : ok ? '' : 'locked-node'} ${lv !== conf ? 'pending' : ''} ${n.id === selectedSkillId ? 'ring-2 ring-sky-500' : ''}" style="position:absolute;left:${posMap.get(n.id).x}px;top:${posMap.get(n.id).y}px">${getSkillSvgIcon(n, state.cls)}<span class="skill-lv-badge">${lv}/${n.maxLv}</span></button>`; }).join('');
+    const tierTabsHtml = SKILL_TIERS.map((t) => `<button type="button" data-tier="${t.id}" class="skill-tier-tab ${activeSkillTier === t.id ? 'active' : state.level >= t.reqLv ? 'idle' : 'locked'}">${t.label}</button>`).join('');
+    openModal('ระบบสกิลประจำคลาส', `<div class="skill-tree-panel p-3.5 space-y-3"><div class="flex items-center justify-between"><div class="seal-ribbon" style="font-size:15px;padding:4px 18px">SKILL</div><button type="button" id="sk-inner-close" class="w-8 h-8 rounded-full bg-sky-500 border-2 border-slate-900 text-white font-black">✕</button></div><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2">${tierTabsHtml}</div><div class="skill-sp-pill"><span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px]">SP</span><span>${draftSkillPoints}</span></div></div><div class="rounded-xl bg-[#e7d1b6] border-2 border-[#9c7a5c] p-2.5 space-y-2"><div class="flex justify-between text-xs font-black"><span>${clsObj.name} — ขั้น ${SKILL_TIERS[activeSkillTier]?.label || '0'}</span><span>+ : คลิกซ้าย | - : คลิกขวา</span></div><div class="skill-board"><div class="relative" style="width:340px;height:266px"><svg width="340" height="266" class="absolute inset-0 pointer-events-none">${linesSvg}</svg>${nodesHtml}</div></div><div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[#fffaf0] border border-[#b69374] text-xs"><div><b>${selNode?.name || '-'}</b> Lv.${draftSkillLevels[selNode?.id] || 0}/${selNode?.maxLv || 5} • ${selNode?.mult || 1}x • CD ${selNode?.cd || 3}s</div><div class="flex gap-1.5"><button type="button" id="sk-btn-minus" class="px-2.5 py-1 rounded bg-slate-200 border border-slate-600 font-black">-</button><button type="button" id="sk-btn-plus" class="px-2.5 py-1 rounded bg-amber-400 border border-amber-700 text-slate-950 font-black">+</button></div></div>${feedback ? `<div class="text-xs font-bold text-amber-800">${feedback}</div>` : ''}</div><div class="text-xs font-bold text-[#4a3525]">เมื่อคลิกที่ปุ่ม "ได้รับสกิล" จะสามารถปรับเลเวลสกิลและผูกเข้า Hotbar ได้</div><div class="flex justify-center gap-3 pt-1"><button type="button" id="btn-confirm-skills" class="skill-btn-blue">ได้รับสกิล</button><button type="button" id="btn-reset-skills" class="skill-btn-blue">รีเซ็ต</button></div></div>`);
+    mb.querySelector('#sk-inner-close')?.addEventListener('click', () => document.getElementById('btn-close-modal')?.click());
+    mb.querySelectorAll('[data-tier]').forEach((b) => { b.onclick = () => { activeSkillTier = Number(b.dataset.tier); openSkillTreeModal(); }; });
+    mb.querySelectorAll('[data-sk-node]').forEach((btn) => {
+      const id = btn.dataset.skNode, node = tree.find((n) => n.id === id);
+      btn.addEventListener('click', () => { selectedSkillId = id; if (node && canAdjustSkill(node, tree, 1)) { draftSkillLevels[id] = (draftSkillLevels[id] || 0) + 1; draftSkillPoints -= 1; } openSkillTreeModal(); });
+      btn.addEventListener('contextmenu', (e) => { e.preventDefault(); selectedSkillId = id; if (node && canAdjustSkill(node, tree, -1)) { draftSkillLevels[id] = (draftSkillLevels[id] || 0) - 1; draftSkillPoints += 1; } openSkillTreeModal(); });
+    });
+    mb.querySelector('#sk-btn-plus')?.addEventListener('click', () => { const n = tree.find((x) => x.id === selectedSkillId); if (n && canAdjustSkill(n, tree, 1)) { draftSkillLevels[n.id] = (draftSkillLevels[n.id] || 0) + 1; draftSkillPoints -= 1; openSkillTreeModal(); } });
+    mb.querySelector('#sk-btn-minus')?.addEventListener('click', () => { const n = tree.find((x) => x.id === selectedSkillId); if (n && canAdjustSkill(n, tree, -1)) { draftSkillLevels[n.id] = (draftSkillLevels[n.id] || 0) - 1; draftSkillPoints += 1; openSkillTreeModal(); } });
+    mb.querySelector('#btn-confirm-skills')?.addEventListener('click', () => { state.skillLevels = Object.assign({}, draftSkillLevels); state.skillPoints = draftSkillPoints; state.equippedHotbar = tree.filter((n) => (state.skillLevels[n.id] || 0) > 0).sort((a, b) => (state.skillLevels[b.id] || 0) - (state.skillLevels[a.id] || 0)).map((n) => n.id).slice(0, 5); buildHotbarOnce(); persist(); openSkillTreeModal('อัปเดตสกิลและ Hotbar เรียบร้อยแล้ว'); });
+    mb.querySelector('#btn-reset-skills')?.addEventListener('click', () => { const refunded = Object.entries(state.skillLevels || {}).filter(([id]) => id.startsWith(`${state.cls}_`)).reduce((s, [, lv]) => s + (Number(lv) || 0), 0); tree.forEach((n) => delete state.skillLevels[n.id]); state.skillPoints = (state.skillPoints || 0) + refunded; syncDraftSkillTree(); persist(); openSkillTreeModal(`คืน ${refunded} SP แล้ว`); });
+  }
+  document.getElementById('btn-skills').onclick = () => { syncDraftSkillTree(); openSkillTreeModal(); };
+
   function openForgeModal(fb = '') {
     ensureForgeState(); const w = getEquippedWeapon(); if (!w) return openModal('ตีบวก', 'กรุณาสวมใส่อาวุธก่อน');
     w.forge = w.forge || { plus: 0, element: 'none' }; const plus = w.forge.plus, stones = state.stones;
-    const needHigh = plus >= 7 && stones.refine_high > 0, rKey = needHigh ? 'refine_high' : 'refine_stone', rate = plus >= 15 ? 0 : Math.round(getForgeSuccessRate(plus, needHigh) * 100);
+    const needHigh = plus >= 7 && stones.refine_high > 0, rKey = needHigh ? 'refine_high' : 'refine_stone';
+    const rate = plus >= 15 ? 0 : Math.round((plus < 4 ? 1.0 : plus < 7 ? 0.8 : plus < 10 ? 0.58 : plus < 13 ? 0.38 : 0.22) * 100);
     openModal(`ตีบวก ${w.name} +${plus}`, `<div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-800"><div>ธาตุ: <b>${ELEMENT_PALETTE[w.forge.element]?.label || 'ไร้ธาตุ'}</b> • โอกาสติด: <b class="text-emerald-300">${rate}%</b></div><label class="flex items-center gap-1.5 text-amber-300"><input id="forge-safe-toggle" type="checkbox" ${forgeUseSafeScroll ? 'checked' : ''} ${plus < 7 ? 'disabled' : ''}/> ใบกันแตก (${stones.safe_scroll})</label></div><div class="grid grid-cols-3 gap-2 text-center"><div class="p-2 rounded-xl bg-slate-800">หินตีบวก: <b>${stones.refine_stone}</b> <button data-buy="refine_stone" data-q="5" class="block w-full mt-1 py-1 rounded bg-slate-700 text-amber-300">+5 (600G)</button></div><div class="p-2 rounded-xl bg-slate-800">ชั้นสูง: <b>${stones.refine_high}</b> <button data-buy="refine_high" data-q="1" class="block w-full mt-1 py-1 rounded bg-slate-700 text-amber-300">+1 (320G)</button></div><div class="p-2 rounded-xl bg-slate-800">ใบกันแตก: <b>${stones.safe_scroll}</b> <button data-buy="safe_scroll" data-q="1" class="block w-full mt-1 py-1 rounded bg-slate-700 text-amber-300">+1 (500G)</button></div></div><button id="btn-do-refine" type="button" class="w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-black">ตีบวกด้วย ${FORGE_STONES[rKey].name} (${stones[rKey]})</button><div class="grid grid-cols-5 gap-1.5">${ELEMENT_STONE_KEYS.map((k) => `<button type="button" data-el="${k}" class="p-2 rounded-lg bg-slate-800 border border-slate-600 font-bold">${FORGE_STONES[k].name.replace('หินธาตุ', '')} (${stones[k]})</button>`).join('')}</div><div class="text-amber-300 font-bold">${fb}</div>`);
     mb.querySelector('#forge-safe-toggle')?.addEventListener('change', (e) => { forgeUseSafeScroll = e.target.checked; openForgeModal(); });
-    mb.querySelector('#btn-do-refine')?.addEventListener('click', () => { const res = tryRefineEquippedWeapon(forgeUseSafeScroll && plus >= 7); logCombat(res.msg); openForgeModal(res.msg); });
-    mb.querySelectorAll('[data-el]').forEach((b) => { b.onclick = () => { const res = applyElementStone(b.dataset.el); logCombat(res.msg); openForgeModal(res.msg); }; });
-    mb.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { buyForgeStone(b.dataset.buy, +b.dataset.q); openForgeModal(); }; });
+    mb.querySelector('#btn-do-refine')?.addEventListener('click', () => {
+      if (plus >= 15) return; const useSafe = forgeUseSafeScroll && plus >= 7;
+      if ((stones[rKey] || 0) <= 0) return openForgeModal(`ขาด ${FORGE_STONES[rKey].name}`);
+      if (useSafe && (stones.safe_scroll || 0) <= 0) return openForgeModal('ขาดใบกันแตก');
+      stones[rKey] -= 1; if (useSafe) stones.safe_scroll -= 1;
+      const ok = Math.random() <= rate / 100;
+      if (ok) { w.forge.plus += 1; buildClassWeapon(state.cls); persist(); openForgeModal(`ตีบวกสำเร็จ! +${w.forge.plus}`); }
+      else { if (!useSafe && plus >= 7) { w.forge.plus = Math.max(6, plus - 1); buildClassWeapon(state.cls); } persist(); openForgeModal(`ตีบวกพลาด -> เหลือ +${w.forge.plus}`); }
+    });
+    mb.querySelectorAll('[data-el]').forEach((b) => { b.onclick = () => { const k = b.dataset.el, st = FORGE_STONES[k]; if ((stones[k] || 0) <= 0) return; stones[k] -= 1; w.forge.element = st.element; buildClassWeapon(state.cls); persist(); openForgeModal(`ฝังธาตุ ${ELEMENT_PALETTE[st.element].label} สำเร็จ`); }; });
+    mb.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { const k = b.dataset.buy, q = +b.dataset.q, cost = FORGE_STONES[k].price * q; if (state.gold < cost) return; state.gold -= cost; stones[k] = (stones[k] || 0) + q; persist(); openForgeModal(); }; });
   }
   document.getElementById('btn-forge').onclick = () => openForgeModal();
 
   function openBossQuestsModal() {
     ensureQuestState();
-    const rows = WORLD_BOSS_QUESTS.map((q) => {
-      const qs = state.quests[q.id], done = qs.progress >= q.targetCount;
-      const rewardTxt = [`${q.rewardGold}G`, ...Object.entries(q.rewardStones || {}).map(([k, qty]) => `${FORGE_STONES[k]?.name} x${qty}`)].join(' • ');
-      const act = qs.claimed ? `<span class="px-3 py-1.5 rounded-lg bg-slate-700 text-slate-300 font-bold">รับแล้ว</span>` : done ? `<button type="button" data-claim="${q.id}" class="px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-black">รับรางวัล</button>` : `<button type="button" data-go="${q.zoneId}" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold">ไปล่า</button>`;
-      return `<div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-between gap-2"><div><div class="font-black text-white">${q.title}</div><div class="text-[11px] text-slate-300">${qs.progress}/${q.targetCount} • <span class="text-emerald-300">${rewardTxt}</span></div></div>${act}</div>`;
-    }).join('');
+    const rows = WORLD_BOSS_QUESTS.map((q) => { const qs = state.quests[q.id], done = qs.progress >= q.targetCount, act = qs.claimed ? '<span class="px-3 py-1.5 rounded-lg bg-slate-700 text-slate-300 font-bold">รับแล้ว</span>' : done ? `<button type="button" data-claim="${q.id}" class="px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-black">รับรางวัล</button>` : `<button type="button" data-go="${q.zoneId}" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold">ไปล่า</button>`; return `<div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-between gap-2"><div><div class="font-black text-white">${q.title}</div><div class="text-[11px] text-slate-300">${qs.progress}/${q.targetCount} • <span class="text-emerald-300">${q.rewardGold}G</span></div></div>${act}</div>`; }).join('');
     openModal('เควสต์ล่าบอสข้ามโซน', `<div class="space-y-2">${rows}</div>`);
     mb.querySelectorAll('[data-claim]').forEach((b) => { b.onclick = () => { claimBossQuestReward(b.dataset.claim); openBossQuestsModal(); }; });
-    mb.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { const z = b.dataset.go; mb.classList.add('hidden'); paused = false; travelToZone(z, z === 'ridge' ? [0, 0, 18] : [-16, 0, 0]); }; });
+    mb.querySelectorAll('[data-go]').forEach((b) => { const z = b.dataset.go; b.onclick = () => { mb.classList.add('hidden'); paused = false; travelToZone(z, z === 'ridge' ? [0, 0, 18] : [-16, 0, 0]); }; });
   }
   document.getElementById('btn-quests')?.addEventListener('click', (e) => { e.stopPropagation(); openBossQuestsModal(); });
-  document.getElementById('btn-test-boss')?.addEventListener('click', (e) => { e.stopPropagation(); if (!started) return; const cur = Math.max(1, state.wave || 1); state.wave = cur % 5 === 0 ? cur + 5 : Math.ceil(cur / 5) * 5; const targetZone = state.wave % 2 === 0 ? 'ridge' : 'meadow'; state.hp = state.maxHp; travelToZone(targetZone, targetZone === 'ridge' ? [0, 0, 18] : [-16, 0, 0]); paused = false; mb.classList.add('hidden'); logCombat(`[TEST] วาร์ปไป Wave ${state.wave}`); });
-  document.getElementById('btn-skills').onclick = () => { const list = CLASS_SKILLS[state.cls] || []; openModal(`สกิล (${list.length})`, list.map((sk) => { const ok = canUnlockSkill(sk), eq = state.equippedHotbar.includes(sk.id); return `<div class="flex items-center justify-between p-2 rounded-xl bg-slate-800"><div class="flex items-center gap-2">${getSkillSvgIcon(sk, state.cls)}<div><b>${sk.name}</b> Lv.${sk.reqLv}</div></div><button data-sk="${sk.id}" ${!ok ? 'disabled' : ''} class="px-2 py-1 rounded bg-sky-600 font-bold">${eq ? 'ติดแล้ว' : 'ใส่ Hotbar'}</button></div>`; }).join('')); mb.querySelectorAll('[data-sk]').forEach((b) => { b.onclick = () => { if (!state.equippedHotbar.includes(b.dataset.sk)) state.equippedHotbar = [b.dataset.sk, ...state.equippedHotbar].slice(0, 5); buildHotbarOnce(); document.getElementById('btn-skills').click(); }; }); };
-
+  document.getElementById('btn-test-boss')?.addEventListener('click', (e) => { e.stopPropagation(); if (!started) return; const cur = Math.max(1, state.wave || 1); state.wave = cur % 5 === 0 ? cur + 5 : Math.ceil(cur / 5) * 5; const targetZone = state.wave % 2 === 0 ? 'ridge' : 'meadow'; state.hp = state.maxHp; travelToZone(targetZone, targetZone === 'ridge' ? [0, 0, 18] : [-16, 0, 0]); paused = false; mb.classList.add('hidden'); });
   function openBag() {
-    const rarityLabel = { common: 'ทั่วไป', uncommon: 'พิเศษ', rare: 'หายาก', epic: 'มหากาพย์', legendary: 'ตำนาน' };
-    const slotsHtml = EQUIP_SLOTS.map((s) => { const it = getEquippedItem(s), elem = it?.forge?.element || 'none', plusTag = it?.forge?.plus ? ` <span class="text-amber-300">+${it.forge.plus}</span>` : ''; return `<div class="p-2 rounded-2xl bg-slate-900/90 border ${it ? `rarity-${it.rarity}` : 'border-slate-700/80'} flex flex-col items-center text-center gap-1"><span class="text-[9px] uppercase tracking-wider text-slate-400">${SLOT_LABELS[s]}</span>${getItemSvgIcon(s, it?.rarity || 'common', elem)}<div class="w-full truncate text-[10px] font-bold text-white">${it ? `${it.name}${plusTag}` : 'ว่าง'}</div></div>`; }).join('');
-    const bagHtml = state.inventory.map((it) => { const elem = it.forge?.element || 'none', plusTxt = it.forge?.plus ? ` +${it.forge.plus}` : '', elemTxt = elem !== 'none' ? ` • ธาตุ${ELEMENT_PALETTE[elem]?.label || ''}` : ''; return `<div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-900/90 border-2 rarity-${it.rarity}"><div class="flex items-center gap-3 min-w-0">${getItemSvgIcon(it.slot, it.rarity, elem)}<div class="min-w-0"><div class="font-black text-white truncate">${it.name}${plusTxt}</div><div class="text-[10px] text-slate-300 truncate">${SLOT_LABELS[it.slot]} • ${rarityLabel[it.rarity] || it.rarity} • PWR ${it.power}${elemTxt}</div></div></div><button data-eq="${it.uid}" class="px-3 py-1.5 rounded-xl ${it.equipped ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300' : 'bg-sky-500 hover:bg-sky-400 text-slate-950'} font-black shrink-0">${it.equipped ? 'ใส่อยู่' : 'สวมใส่'}</button></div>`; }).join('');
+    const slotsHtml = EQUIP_SLOTS.map((s) => { const it = getEquippedItem(s); return `<div class="p-2 rounded-2xl bg-slate-900/90 border ${it ? `rarity-${it.rarity}` : 'border-slate-700/80'} flex flex-col items-center text-center gap-1"><span class="text-[9px] text-slate-400">${SLOT_LABELS[s]}</span>${getItemSvgIcon(s, it?.rarity || 'common', it?.forge?.element || 'none')}<div class="w-full truncate text-[10px] font-bold text-white">${it ? it.name : 'ว่าง'}</div></div>`; }).join('');
+    const bagHtml = state.inventory.map((it) => `<div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-900/90 border-2 rarity-${it.rarity}"><div class="flex items-center gap-3 min-w-0">${getItemSvgIcon(it.slot, it.rarity, it.forge?.element || 'none')}<div class="min-w-0"><div class="font-black text-white truncate">${it.name}${it.forge?.plus ? ` +${it.forge.plus}` : ''}</div><div class="text-[10px] text-slate-300">${SLOT_LABELS[it.slot]} • PWR ${it.power}</div></div></div><button data-eq="${it.uid}" class="px-3 py-1.5 rounded-xl ${it.equipped ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300' : 'bg-sky-500 text-slate-950'} font-black shrink-0">${it.equipped ? 'ใส่อยู่' : 'สวมใส่'}</button></div>`).join('');
     openModal('อุปกรณ์ 8 ช่อง & กระเป๋า', `<div class="grid grid-cols-4 gap-2 mb-3">${slotsHtml}</div><div class="space-y-2">${bagHtml}</div>`);
     mb.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { const t = state.inventory.find((x) => x.uid === b.dataset.eq); if (!t) return; state.inventory.forEach((x) => { if (x.slot === t.slot) x.equipped = x.uid === t.uid; }); buildClassWeapon(state.cls); persist(); openBag(); }; });
   }
@@ -828,22 +962,21 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-branch').onclick = () => { const list = CLASS_BRANCHES[state.cls] || CLASS_BRANCHES.sword; openModal('เลือกคลาส 2 ทาง', list.map((b) => `<button data-br="${b.id}" class="w-full mb-2 p-2.5 rounded-xl bg-slate-800 border border-sky-400 text-left"><b>${b.name}</b> — ${b.hint}</button>`).join('')); mb.querySelectorAll('[data-br]').forEach((btn) => { btn.onclick = () => { state.branchId = btn.dataset.br; persist(); mb.classList.add('hidden'); paused = false; }; }); };
   document.getElementById('btn-use-hp').onclick = () => { for (const [k, v] of [['hp_l', 240], ['hp_m', 120], ['hp_s', 60]]) if ((state.potions[k] || 0) > 0) { state.potions[k]--; state.hp = Math.min(state.maxHp, state.hp + v); break; } };
 
-  // Title, Save Slots & Class Picker
+  // Title & Picker
   const picker = document.getElementById('class-picker');
   function syncClassHintBar() {
     const bar = document.getElementById('class-hint-bar'); if (!bar) return;
     const c = CLASSES.find((x) => x.id === state.cls) || CLASSES[0];
-    bar.style.borderColor = `${c.hex}88`; bar.style.boxShadow = `inset 0 0 18px ${c.hex}1c`;
-    bar.innerHTML = `<div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded-md font-black text-[11px] text-slate-950 shrink-0" style="background:${c.hex}">${c.name}</span><span class="text-slate-200 truncate">${c.hint}</span></div><div class="flex items-center gap-1.5 shrink-0 text-[10px] font-bold"><span class="px-2 py-0.5 rounded-full bg-slate-800 border border-amber-400/60 text-amber-300">หลัก: ${STAT_LABELS[c.mainStat]}</span><span class="px-2 py-0.5 rounded-full bg-slate-800 border border-sky-400/50 text-sky-200">${c.ranged ? `โจมตีไกล (${c.range})` : `โจมตีประชิด (${c.range})`}</span></div>`;
+    bar.style.borderColor = `${c.hex}88`;
+    bar.innerHTML = `<div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded-md font-black text-[11px] text-slate-950 shrink-0" style="background:${c.hex}">${c.name}</span><span class="text-slate-200 truncate">${c.hint}</span></div><div class="flex items-center gap-1.5 shrink-0 text-[10px] font-bold"><span class="px-2 py-0.5 rounded-full bg-slate-800 border border-amber-400/60 text-amber-300">หลัก: ${STAT_LABELS[c.mainStat]}</span><span class="px-2 py-0.5 rounded-full bg-slate-800 border border-sky-400/50 text-sky-200">${c.ranged ? `ไกล (${c.range})` : `ประชิด (${c.range})`}</span></div>`;
   }
   function syncClassPickerUi() {
     if (!picker) return;
     picker.querySelectorAll('[data-cls]').forEach((b) => {
       const c = CLASSES.find((x) => x.id === b.dataset.cls); if (!c) return;
       const active = state.cls === c.id;
-      b.setAttribute('aria-pressed', active ? 'true' : 'false');
-      b.className = active ? 'py-2 px-1 rounded-xl bg-slate-900 border-2 ring-2 font-black text-white scale-[1.03] transition-all' : 'py-2 px-1 rounded-xl bg-slate-800/90 border border-slate-600 font-bold text-slate-300 hover:border-slate-400 transition-all';
-      b.style.borderColor = active ? c.hex : ''; b.style.boxShadow = active ? `0 0 14px ${c.hex}66` : ''; b.style.setProperty('--tw-ring-color', active ? c.hex : 'transparent');
+      b.className = active ? 'py-2 px-1 rounded-xl bg-slate-900 border-2 ring-2 font-black text-white scale-[1.03]' : 'py-2 px-1 rounded-xl bg-slate-800/90 border border-slate-600 font-bold text-slate-300';
+      b.style.borderColor = active ? c.hex : '';
       const badge = b.querySelector('.cls-picked-tag'); if (badge) { badge.textContent = active ? 'เลือกอยู่' : c.name; badge.style.color = active ? c.hex : ''; }
     });
     syncClassHintBar();
@@ -853,7 +986,7 @@ window.addEventListener('DOMContentLoaded', () => {
     CLASSES.forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.cls = c.id;
       b.innerHTML = `${classSvgIcon(c.id)}<div class="cls-picked-tag mt-0.5 text-[10px] font-bold">${c.name}</div>`;
-      b.onclick = () => { state.cls = c.id; state.equippedHotbar = CLASS_SKILLS[c.id].slice(0, 2).map((s) => s.id); bodyMat.color.setHex(c.color); applyClassHeadgear(c.id); buildClassWeapon(c.id); syncClassPickerUi(); };
+      b.onclick = () => { state.cls = c.id; bodyMat.color.setHex(c.color); applyClassHeadgear(c.id); buildClassWeapon(c.id); buildHotbarOnce(); syncClassPickerUi(); };
       picker.appendChild(b);
     });
     syncClassPickerUi();
@@ -861,7 +994,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function renderSlots() {
     const w = document.getElementById('save-slots');
     w.innerHTML = saves.map((s, i) => `<button type="button" data-i="${i}" class="p-2 rounded-xl border ${i === activeSlot ? 'border-amber-400 bg-slate-800' : 'border-slate-700 bg-slate-900'} text-left"><b>ช่อง ${i + 1}</b><div class="text-[10px] text-slate-300">${s ? `${s.name} Lv.${s.level}` : 'ว่าง'}</div></button>`).join('');
-    w.querySelectorAll('button').forEach((b) => { b.onclick = () => { activeSlot = +b.dataset.i; state = saves[activeSlot] || makeDefaultSave(activeSlot + 1); ensureForgeState(); ensureQuestState(); currentZoneId = WORLD_ZONES[state.zoneId] ? state.zoneId : 'meadow'; renderSlots(); syncClassPickerUi(); }; });
+    w.querySelectorAll('button').forEach((b) => { b.onclick = () => { activeSlot = +b.dataset.i; state = saves[activeSlot] || makeDefaultSave(activeSlot + 1); ensureForgeState(); ensureQuestState(); ensureCharacterStats(); ensureSkillTreeState(); currentZoneId = WORLD_ZONES[state.zoneId] ? state.zoneId : 'meadow'; renderSlots(); syncClassPickerUi(); }; });
   }
   renderSlots(); renderClassPicker();
 
@@ -873,7 +1006,7 @@ window.addEventListener('DOMContentLoaded', () => {
     started = true; paused = false; document.getElementById('title-screen').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
   };
 
-  // Joystick & PC Keyboard Controls
+  // Controls
   const joy = { id: null, dx: 0, dz: 0 }, jz = document.getElementById('joy-zone'), jt = document.getElementById('joy-thumb');
   jz.addEventListener('pointerdown', (e) => { e.stopPropagation(); joy.id = e.pointerId; jz.setPointerCapture?.(e.pointerId); });
   jz.addEventListener('pointermove', (e) => { if (e.pointerId !== joy.id) return; const r = jz.getBoundingClientRect(); let dx = (e.clientX - (r.left + r.width / 2)) / 42, dz = (e.clientY - (r.top + r.height / 2)) / 42; const l = Math.hypot(dx, dz); if (l > 1) { dx /= l; dz /= l; } joy.dx = dx; joy.dz = dz; jt.style.transform = `translate(${dx * 30}px,${dz * 30}px)`; });
@@ -894,6 +1027,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (code === 'Escape' && !mb.classList.contains('hidden')) { document.getElementById('btn-close-modal')?.click(); return; }
     if (!started || paused) return;
     if (code === 'Space' || code === 'KeyJ' || key === ' ') performBasicAttack();
+    else if (code === 'KeyC') document.getElementById('btn-char-info')?.click();
     else if (code === 'KeyH') document.getElementById('btn-use-hp')?.click();
     else if (code === 'KeyB' || code === 'KeyI') document.getElementById('btn-bag')?.click();
     else if (code === 'KeyF') document.getElementById('btn-forge')?.click();
@@ -913,7 +1047,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('blur', () => keys.clear());
 
   // HUD Updaters
-  function updateZoneHud() { const n = document.getElementById('hud-zone-name'), s = document.getElementById('hud-zone-safe'); if (!n || !s) return; const z = WORLD_ZONES[currentZoneId] || WORLD_ZONES.meadow, sig = `${z.id}:${z.safeZone ? 1 : 0}`; if (sig === lastZoneHudSig) return; lastZoneHudSig = sig; n.textContent = z.name; s.textContent = z.safeZone ? 'เขตปลอดภัย (SAFE)' : 'เขตอันตราย'; s.className = z.safeZone ? 'px-2 py-0.5 rounded-md bg-emerald-600/90 border border-emerald-200 text-[10px] font-black text-slate-950' : 'px-2 py-0.5 rounded-md bg-rose-950/90 border border-rose-500/70 text-[10px] font-black text-rose-300'; }
+  function updateZoneHud() { const n = document.getElementById('hud-zone-name'), s = document.getElementById('hud-zone-safe'); if (!n || !s) return; const z = WORLD_ZONES[currentZoneId] || WORLD_ZONES.meadow, sig = `${z.id}:${z.safeZone ? 1 : 0}`; if (sig === lastZoneHudSig) return; lastZoneHudSig = sig; n.textContent = z.name; s.textContent = z.safeZone ? 'เขตปลอดภัย (SAFE)' : 'เขตอันตราย'; s.className = z.safeZone ? 'px-1.5 py-0.5 rounded bg-emerald-600/90 border border-emerald-200 font-black text-slate-950' : 'px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/70 font-black text-rose-300'; }
   function updateWarpCityHud(dt) { warpCityCooldown = Math.max(0, warpCityCooldown - dt); const btn = document.getElementById('btn-warp-city'); if (!btn) return; const inCity = currentZoneId === 'city', rem = Math.ceil(warpCityCooldown), sig = `${inCity ? 1 : 0}:${rem}`; if (sig === lastWarpCitySig) return; lastWarpCitySig = sig; btn.disabled = inCity || rem > 0; btn.textContent = inCity ? 'ในเมือง' : rem > 0 ? `กลับเมือง (${rem}s)` : 'กลับเมือง'; }
   function updateQuestBadgeHud() { const ping = document.getElementById('quest-badge-dot'), core = document.getElementById('quest-badge-core'); if (!ping || !core) return; const cnt = WORLD_BOSS_QUESTS.reduce((s, q) => { const qs = state.quests?.[q.id]; return s + (qs && !qs.claimed && qs.progress >= q.targetCount ? 1 : 0); }, 0); const sig = String(cnt); if (sig === lastQuestBadgeSig) return; lastQuestBadgeSig = sig; ping.classList.toggle('hidden', cnt === 0); core.classList.toggle('hidden', cnt === 0); }
   function updateWeaponForgeHud() { const el = document.getElementById('hud-weapon-forge'); if (!el) return; const w = getEquippedWeapon(), plus = Math.max(0, Math.min(15, Number(w?.forge?.plus || 0))), elem = w?.forge?.element || 'none', sig = `${plus}:${elem}`; if (sig === lastWeaponHudSig) return; lastWeaponHudSig = sig; el.className = `px-1.5 py-0.5 rounded border text-[10px] font-bold ${WEAPON_HUD_BADGE_STYLE[elem] || WEAPON_HUD_BADGE_STYLE.none}`; el.textContent = w ? `+${plus} • ${ELEMENT_PALETTE[elem]?.label || 'ไร้ธาตุ'}` : 'ไม่มีอาวุธ'; }
