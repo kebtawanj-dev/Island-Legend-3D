@@ -3,93 +3,160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Island Legend 3D: Wave RPG</title>
+  <title>Island Legend 3D: Open World RPG</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
-<body class="bg-slate-950 text-white overflow-hidden select-none">
+<body class="bg-slate-950 text-slate-100 overflow-hidden select-none">
+  <div id="fatal-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-red-700 text-white text-xs font-bold px-3 py-2 text-center"></div>
 
-  <!-- 3D Canvas Container -->
-  <div id="game-container" class="fixed inset-0 w-screen h-screen"></div>
+  <!-- Title Screen -->
+  <div id="title-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950">
+    <div class="w-full max-w-xl rounded-3xl bg-slate-900/90 border border-slate-700/80 p-5 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-xs uppercase tracking-widest text-amber-400 font-bold">Open World 3D RPG</div>
+        <h1 class="text-2xl sm:text-3xl font-black text-white">Island Legend 3D</h1>
+        <p class="text-xs text-slate-300">เลือกช่องเซฟ 3 ช่อง • เลือกคลาส 5 สาย • ปรับหน้ากาก • เข้าสู่โลก 3D ทันที</p>
+      </div>
 
-  <!-- Top Left: Player Status HUD -->
-  <div id="hud-top-left" class="fixed top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
-    <div class="flex items-center gap-2 bg-slate-900/80 border border-amber-400/60 rounded-xl px-3 py-1.5 backdrop-blur-sm">
-      <div class="w-9 h-9 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center font-black text-amber-300 text-sm" id="hud-lv">1</div>
-      <div class="min-w-[140px]">
-        <div class="flex items-center justify-between text-xs font-black">
-          <span id="hud-name" class="text-amber-200 truncate max-w-[90px]">นักผจญภัย</span>
-          <span id="hud-cls" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200">นักดาบ</span>
+      <div id="save-slots" class="grid grid-cols-3 gap-2 text-xs"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">ชื่อตัวละคร</label>
+          <input id="hero-name" type="text" maxlength="16" value="Kebtawan" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white" />
         </div>
-        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-1 border border-slate-600">
-          <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-emerald-500 transition-all duration-150" style="width:100%"></div>
-        </div>
-        <div class="flex justify-between text-[10px] font-bold text-slate-300 mt-0.5">
-          <span id="hud-hp-text">HP 120/120</span>
-          <span id="hud-gold" class="text-amber-300">0 G</span>
+        <div>
+          <label class="block text-slate-300 mb-1">หน้ากาก (เปิดเห็นดวงตา)</label>
+          <select id="mask-style" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white">
+            <option value="half_visor">Half Visor (คาดปาก/คาง)</option>
+            <option value="domino">Domino Mask (ปิดรอบดวงตา)</option>
+            <option value="kitsune_brow">Kitsune Brow (หน้ากากหน้าผาก)</option>
+          </select>
         </div>
       </div>
-    </div>
-    <div class="flex items-center gap-2 text-[11px] font-black">
-      <span id="hud-wave" class="bg-slate-900/80 border border-sky-400/50 px-2.5 py-1 rounded-lg text-sky-300">WAVE 1</span>
-      <span id="hud-rep" class="bg-slate-900/80 border border-amber-400/50 px-2.5 py-1 rounded-lg text-amber-300">REP 0</span>
-      <span id="hud-pwr" class="bg-slate-900/80 border border-emerald-400/50 px-2.5 py-1 rounded-lg text-emerald-300">PWR 0</span>
-    </div>
-  </div>
 
-  <!-- Top Right: System Menu Buttons -->
-  <div id="hud-top-right" class="fixed top-3 right-3 z-20 flex flex-wrap justify-end gap-1.5 max-w-[46vw]">
-    <button id="btn-char-info" type="button" class="hud-btn bg-amber-600/90 hover:bg-amber-500 border-amber-300">
-      สเตตัส &amp; คลัง (C)
-    </button>
-    <button id="btn-skill-tree" type="button" class="hud-btn bg-sky-600/90 hover:bg-sky-500 border-sky-300">
-      สกิล (K)
-    </button>
-    <button id="btn-class-branch" type="button" class="hud-btn bg-violet-600/90 hover:bg-violet-500 border-violet-300">
-      คลาส/สาย
-    </button>
-    <button id="btn-forge" type="button" class="hud-btn bg-orange-600/90 hover:bg-orange-500 border-orange-300">
-      ตีบวก
-    </button>
-    <button id="btn-talk-uncle-rang" type="button" class="hud-btn hidden bg-emerald-600/95 hover:bg-emerald-500 border-emerald-300 animate-pulse">
-      คุยกับน้าหรั่ง (!)
-    </button>
-  </div>
+      <div>
+        <div class="text-xs text-slate-300 mb-1.5">เลือกคลาสเริ่มต้น</div>
+        <div id="class-picker" class="grid grid-cols-5 gap-1.5 text-xs"></div>
+        <div id="class-hint-bar" class="mt-2 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700/80 text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
+      </div>
 
-  <!-- Combat Log (Bottom Left above joystick) -->
-  <div id="combat-log" class="fixed left-3 bottom-36 z-10 w-64 max-w-[45vw] flex flex-col gap-0.5 pointer-events-none text-[11px] font-bold"></div>
-
-  <!-- Virtual Joystick (Mobile / Pointer) -->
-  <div id="joystick-zone" class="fixed left-5 bottom-5 z-20 w-28 h-28 rounded-full bg-slate-900/45 border-2 border-white/25 flex items-center justify-center touch-none">
-    <div id="joystick-knob" class="w-12 h-12 rounded-full bg-amber-400/70 border-2 border-white shadow-lg"></div>
-  </div>
-
-  <!-- Bottom Right: Skill Hotbar + Basic Attack -->
-  <div id="hud-bottom-right" class="fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2">
-    <div id="hotbar" class="flex items-center gap-2"></div>
-    <div class="flex items-center gap-2">
-      <button id="btn-potion" type="button" class="w-12 h-12 rounded-full bg-rose-600/90 border-2 border-rose-200 font-black text-xs shadow-lg active:scale-95">
-        HP<br><span id="hud-pot-cnt" class="text-[10px]">5</span>
-      </button>
-      <button id="btn-attack" type="button" class="w-16 h-16 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 border-4 border-amber-100 font-black text-sm text-slate-950 shadow-xl active:scale-95">
-        โจมตี
+      <button id="btn-start" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base shadow-lg active:scale-[0.99]">
+        เข้าสู่ Open World 3D
       </button>
     </div>
   </div>
 
-  <!-- Modal Overlay (Shared by C, Skill Tree, Class, Forge, Uncle Rang) -->
-  <div id="modal-overlay" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-sm items-center justify-center p-3">
-    <div id="modal-dialog" class="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-slate-900/95 border-2 border-amber-400/70 rounded-2xl shadow-2xl p-3">
-      <div class="flex items-center justify-between border-b border-white/15 pb-2 mb-2.5">
-        <h2 id="modal-title" class="font-black text-amber-300 text-base">หน้าต่าง</h2>
-        <button id="btn-close-modal" type="button" class="w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-sm">✕</button>
+  <!-- Game Viewport -->
+  <canvas id="game-canvas" class="fixed inset-0 w-full h-full block"></canvas>
+  <div id="monster-hp-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden hidden"></div>
+  <div id="floating-dmg-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Left -->
+    <div class="absolute top-3 left-3 flex flex-col gap-1.5 max-w-[290px]">
+      <div class="px-3 py-2 rounded-2xl bg-slate-900/85 border border-slate-700/80 backdrop-blur text-xs space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="hud-title" class="font-black text-amber-300 truncate">Hero • Lv.1 • Wave 1</span>
+          <span id="hud-atk-info" class="text-[10px] text-emerald-300 font-bold">PWR 0</span>
+        </div>
+        <div class="flex items-center justify-between gap-1.5 text-[10px]">
+          <div class="flex items-center gap-1 min-w-0">
+            <span id="hud-zone-name" class="font-bold text-sky-300 truncate">ทุ่งปิย่า</span>
+            <span id="hud-zone-safe" class="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-rose-300 font-black">เขตอันตราย</span>
+          </div>
+          <span id="hud-weapon-forge" class="px-1.5 py-0.5 rounded border text-[10px] font-bold bg-slate-800/90 border-slate-500/60 text-slate-200 shrink-0">+0 • ไร้ธาตุ</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 w-full transition-all duration-150"></div>
+        </div>
+        <div id="hud-hp" class="text-[11px] text-slate-200">HP 160/160 • Gold 1200</div>
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-400 w-0 transition-all duration-150"></div>
+        </div>
+        <div id="hud-exp-txt" class="text-[10px] text-sky-200">EXP 0/100 (0%)</div>
+        <div id="hud-target-weakness" class="hidden flex flex-wrap items-center gap-1 pt-0.5 text-[10px] font-bold"></div>
+        <div id="hud-elem-match-alert" class="hidden pt-1 text-[10px] font-black"></div>
       </div>
-      <div id="modal-body"></div>
+
+      <!-- Boss HP Bar -->
+      <div id="hud-boss-wrap" class="hidden px-3 py-2 rounded-2xl bg-slate-950/90 border-2 border-amber-400/80 shadow-lg space-y-1">
+        <div class="flex items-center justify-between gap-2 text-[11px] font-black">
+          <span id="hud-boss-name" class="text-amber-300 truncate">BOSS</span>
+          <span id="hud-boss-hp-txt" class="text-rose-300 shrink-0">0 / 0</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+          <div id="hud-boss-bar" class="h-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-300 w-full transition-all duration-150"></div>
+        </div>
+        <div id="hud-boss-phase2-alert" class="hidden text-[10px] font-black text-red-300">PHASE 2! หลบวงแดง!</div>
+      </div>
+
+      <!-- Boss Drop Banner -->
+      <div id="hud-boss-drop-banner" class="hidden pointer-events-auto px-3 py-2 rounded-2xl bg-amber-950/95 border-2 border-amber-300 shadow-xl text-[11px] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-black text-amber-200">BOSS DROP!</span>
+          <button id="btn-banner-close-drop" type="button" class="px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-100 text-[10px] font-bold">✕</button>
+        </div>
+        <div id="hud-boss-drop-text" class="text-emerald-200 font-bold leading-snug"></div>
+        <button id="btn-banner-open-forge" type="button" class="w-full py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px]">ไปหน้าตีบวกทันที</button>
+      </div>
+
+      <div id="combat-log" class="text-[11px] text-amber-200 space-y-0.5"></div>
+    </div>
+
+    <!-- Top Right Buttons -->
+    <div class="absolute top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="flex flex-wrap justify-end gap-1.5 text-xs max-w-[390px]">
+        <button id="btn-char-info" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-400 border border-amber-200 text-slate-950 font-black">สเตตัส (C)</button>
+        <button id="btn-bag" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-600">กระเป๋า</button>
+        <button id="btn-forge" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-amber-400/70 text-amber-300 font-bold">ตีบวก</button>
+        <button id="btn-skills" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-600">สกิล</button>
+        <button id="btn-quests" type="button" class="relative px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-emerald-400/70 text-emerald-300 font-bold">
+          เควสต์
+          <span id="quest-badge-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+          <span id="quest-badge-core" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border border-white"></span>
+        </button>
+        <button id="btn-warp-city" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-900/90 border border-sky-400/70 text-sky-200 font-bold">กลับเมือง</button>
+        <button id="btn-shop" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-600">ร้านค้า</button>
+        <button id="btn-branch" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-600">คลาส</button>
+        <button id="btn-test-boss" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-950/90 border border-rose-400/70 text-rose-200 font-bold">Test Boss</button>
+        <button id="btn-toggle-sfx" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-emerald-400/70 text-emerald-300">SFX: ON</button>
+      </div>
+      <canvas id="minimap" width="84" height="84" class="rounded-full bg-slate-900/85 border-2 border-sky-400/70"></canvas>
+    </div>
+
+    <!-- Bottom Left Joystick -->
+    <div id="joy-zone" class="pointer-events-auto absolute bottom-5 left-5 w-28 h-28 rounded-full bg-slate-900/60 border-2 border-slate-500/60 flex items-center justify-center touch-none">
+      <div id="joy-thumb" class="w-12 h-12 rounded-full bg-sky-400/80 border-2 border-white shadow-lg"></div>
+    </div>
+
+    <!-- Bottom Right Action Buttons -->
+    <div class="pointer-events-auto absolute bottom-5 right-5 flex flex-col items-end gap-2">
+      <div id="hotbar" class="flex items-center gap-2"></div>
+      <div class="flex items-center gap-2">
+        <button id="btn-use-hp" type="button" class="px-3 py-2 rounded-xl bg-emerald-600/90 border border-emerald-300 text-xs font-black">ยา HP</button>
+        <button id="btn-basic-atk" type="button" class="w-16 h-16 rounded-2xl bg-amber-500/90 border-2 border-amber-200 text-slate-950 font-black text-xs flex flex-col items-center justify-center shadow-lg active:scale-95 touch-none">
+          <span>โจมตี</span>
+          <span id="basic-atk-cd" class="text-[9px]">RDY</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Three.js CDN + Game Script -->
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h3 id="modal-title" class="font-black text-amber-300 text-sm"></h3>
+        <button id="btn-close-modal" type="button" class="px-3 py-1 rounded-xl bg-slate-800 text-xs font-bold">ปิด</button>
+      </div>
+      <div id="modal-content" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <script src="game.js"></script>
 </body>
 </html>
